@@ -6,6 +6,7 @@ import { faPen, faPlus, faTrash, faTriangleExclamation } from '@fortawesome/free
 import AdminOnly from '../components/AdminOnly';
 import { useLinhaClicavel } from '../hooks/useLinhaClicavel';
 import ConfirmModal from '../components/ConfirmModal';
+import SugestoesBusca from '../components/SugestoesBusca';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
@@ -144,6 +145,7 @@ const Especies: React.FC = () => {
                                 <tr>
                                     <td colSpan={colunas} className="text-center text-muted py-4">
                                         {filtrando ? 'Nenhuma espécie encontrada com estes filtros.' : 'Nenhuma espécie cadastrada.'}
+                                        {buscaUrl && <SugestoesBusca termo={buscaUrl} tipo="especie" onEscolher={setBusca} />}
                                     </td>
                                 </tr>
                             )}

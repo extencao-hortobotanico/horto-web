@@ -7,6 +7,7 @@ import {
 import { hoje } from '../utils/data';
 import { estacaoDaData } from '../utils/estacao';
 import { removerUpload } from '../middleware/upload.middleware';
+import { termoBusca } from './busca.service';
 import { AppError } from '../utils/app-error';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
 import { validarTexto, validarTextoLongo, validarTextoOpcional } from '../utils/validacao';
@@ -51,14 +52,15 @@ export class EspecieService {
      * entram no filtro por estação.
      */
     public async listar(filtro: FiltroEspecies = {}): Promise<Especie[]> {
-        // % e _ digitados são buscados literalmente
-        const busca = filtro.busca ? `%${filtro.busca.replace(/[\\%_]/g, '\\$&')}%` : null;
+        // RF68: sem diferenciar acentos nem maiúsculas; % e _ digitados são buscados literalmente
+        const busca = filtro.busca ? termoBusca(filtro.busca) : null;
         const estacao = filtro.estacao === 'agora' ? estacaoDaData(hoje()) : filtro.estacao ?? null;
         return db.any(
             `SELECT ${CAMPOS}
              FROM espe_especie
              WHERE espe_ativo
-               AND ($1::text IS NULL OR espe_nome_popular ILIKE $1 OR espe_nome_cientifico ILIKE $1)
+               AND ($1::text IS NULL OR sem_acento(espe_nome_popular) LIKE '%' || sem_acento($1) || '%'
+                                      OR sem_acento(espe_nome_cientifico) LIKE '%' || sem_acento($1) || '%')
                AND ($2::text IS NULL OR EXISTS (
                        SELECT 1 FROM eses_especie_estacao WHERE eses_espe_id = espe_id AND eses_estacao = $2))
              ORDER BY espe_nome_popular COLLATE ordem_natural`,

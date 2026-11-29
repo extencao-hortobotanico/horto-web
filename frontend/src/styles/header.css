@@ -100,8 +100,166 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-left: 12px;
+    /* auto: fica na direita também no celular, quando os links do menu (flex: 1) somem */
+    margin-left: auto;
+    padding-left: 12px;
     flex-shrink: 0;
+}
+
+/* RF67: busca global — campo no computador, lupa que abre uma barra no celular */
+.busca-global {
+    position: relative;
+    width: 260px;
+}
+
+.busca-campo {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.busca-campo input {
+    width: 100%;
+    height: 36px;
+    padding: 0 32px 0 34px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--bg);
+    font-size: 14px;
+    outline: none;
+}
+
+.busca-campo input:focus {
+    border-color: var(--primary);
+    background: #fff;
+}
+
+.busca-campo-icone {
+    position: absolute;
+    left: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+    pointer-events: none;
+}
+
+.busca-campo-carregando {
+    position: absolute;
+    right: 10px;
+    color: var(--text-muted);
+}
+
+.busca-lista {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: max(100%, 340px);
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 6px 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: var(--shadow-elevated);
+    z-index: 1100;
+}
+
+.busca-grupo + .busca-grupo {
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+    padding-top: 4px;
+}
+
+.busca-grupo-titulo {
+    padding: 4px 14px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.busca-resultado {
+    display: flex;
+    flex-direction: column;
+    padding: 7px 14px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.busca-resultado.ativo {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.busca-resultado-nome {
+    font-weight: 500;
+}
+
+.busca-resultado-detalhe {
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.busca-vazio {
+    padding: 6px 14px;
+    font-size: 14px;
+}
+
+.busca-lupa {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+}
+
+@media (max-width: 991.98px) {
+    .busca-lupa {
+        display: inline-flex;
+    }
+
+    /* No celular, a busca vira uma barra logo abaixo do cabeçalho */
+    .busca-global {
+        display: none;
+        position: fixed;
+        top: 56px;
+        left: 0;
+        right: 0;
+        width: auto;
+        padding: 8px 12px;
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        box-shadow: var(--shadow-elevated);
+        z-index: 1050;
+    }
+
+    .busca-global.aberta-celular {
+        display: block;
+    }
+
+    .busca-campo input {
+        height: 44px;
+        font-size: 16px; /* 16px evita o zoom automático do iPhone ao focar */
+    }
+
+    .busca-lista {
+        position: static;
+        width: auto;
+        max-height: calc(100vh - 140px);
+        margin-top: 8px;
+        border: none;
+        box-shadow: none;
+    }
+
+    .busca-resultado {
+        min-height: 44px;
+        justify-content: center;
+    }
 }
 
 /* Avatar do usuário */
@@ -287,4 +445,11 @@
 
 .menu-celular-sair {
     color: #b91c1c;
+}
+
+/* Entre 992 e 1200 px os links do menu ainda aparecem: a busca fica mais estreita */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .busca-global {
+        width: 180px;
+    }
 }
