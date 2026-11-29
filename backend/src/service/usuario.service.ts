@@ -123,10 +123,9 @@ export class UsuarioService {
             throw new AppError('Perfil inválido (1 = Administrador, 2 = Usuário comum)');
         }
 
-        // Guarda apenas dígitos, com DDI e DDD (ex.: 5549999999999)
-        const whatsapp = String(dados.whatsapp ?? '').replace(/\D/g, '');
-        if (!whatsapp) throw new AppError('Número de WhatsApp é obrigatório');
-        if (whatsapp.length < 10 || whatsapp.length > 15) {
+        // Opcional (contato do usuário). Guarda apenas dígitos, com DDI e DDD (ex.: 5549999999999); vazio vira NULL
+        const whatsapp = String(dados.whatsapp ?? '').replace(/\D/g, '') || null;
+        if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) {
             throw new AppError('Número de WhatsApp inválido. Informe DDI, DDD e número (ex.: 55 49 99999-9999)');
         }
 
@@ -152,7 +151,7 @@ export class UsuarioService {
         if (conflitos.some(c => c.login === dados.login)) {
             throw new AppError('Já existe um usuário com este nome de usuário', 409);
         }
-        if (conflitos.some(c => c.whatsapp === dados.whatsapp)) {
+        if (dados.whatsapp && conflitos.some(c => c.whatsapp === dados.whatsapp)) {
             throw new AppError('Este número de WhatsApp já está cadastrado para outro usuário', 409);
         }
     }

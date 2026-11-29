@@ -68,7 +68,7 @@ const UsuarioForm: React.FC = () => {
         const dados = {
             nome: form.nome,
             login: form.login,
-            whatsapp: form.whatsapp,
+            whatsapp: form.whatsapp.trim() || null,
             tipo: Number(form.tipo) as TipoUsuario,
         };
 
@@ -123,15 +123,14 @@ const UsuarioForm: React.FC = () => {
                             </Col>
                             <Col md={6}>
                                 <Form.Group className="mb-3" controlId="whatsapp">
-                                    <Form.Label>WhatsApp *</Form.Label>
+                                    <Form.Label>WhatsApp</Form.Label>
                                     <Form.Control
                                         type="tel"
                                         value={form.whatsapp}
                                         onChange={set('whatsapp')}
                                         placeholder="+55 (49) 99999-9999"
-                                        required
                                     />
-                                    <Form.Text muted>Com DDI e DDD. Usado para identificar o usuário no bot.</Form.Text>
+                                    <Form.Text muted>Opcional. Com DDI e DDD.</Form.Text>
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -146,7 +145,7 @@ const UsuarioForm: React.FC = () => {
                             <Form.Text muted>
                                 {editandoASiMesmo
                                     ? 'Você não pode alterar o seu próprio perfil de acesso.'
-                                    : 'Usuário comum apenas visualiza; alterações são solicitadas pelo bot e aprovadas por um administrador.'}
+                                    : 'Usuário comum apenas visualiza; as alterações são feitas por um administrador.'}
                             </Form.Text>
                         </Form.Group>
 

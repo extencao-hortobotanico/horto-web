@@ -3,7 +3,7 @@ import { Badge, Card, Col, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-    IconDefinition, faBoxesStacked, faClipboardCheck, faLeaf, faSeedling, faWarehouse
+    IconDefinition, faBoxesStacked, faLeaf, faSeedling, faWarehouse
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -20,7 +20,6 @@ const MODULOS: Modulo[] = [
     { titulo: 'Espécies', descricao: 'Período de cultivo, procedimentos e fotos de referência.', icone: faLeaf, to: '/especies' },
     { titulo: 'Semeaduras', descricao: 'Plantios, quantidades, movimentações e condição.', icone: faSeedling },
     { titulo: 'Inventário', descricao: 'Sementes, adubos, ferramentas e equipamentos.', icone: faBoxesStacked, to: '/inventario' },
-    { titulo: 'Solicitações', descricao: 'Aprovação das alterações enviadas pelo bot.', icone: faClipboardCheck },
 ];
 
 const Inicio: React.FC = () => {

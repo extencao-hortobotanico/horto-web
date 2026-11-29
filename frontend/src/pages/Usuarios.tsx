@@ -67,7 +67,7 @@ const Usuarios: React.FC = () => {
             <div className="page-header">
                 <div>
                     <h1>Usuários</h1>
-                    <p className="page-subtitle">Pessoas com acesso ao sistema web e ao bot de WhatsApp.</p>
+                    <p className="page-subtitle">Pessoas com acesso ao sistema.</p>
                 </div>
                 <Link to="/usuarios/novo" className="btn btn-primary">
                     <FontAwesomeIcon icon={faPlus} className="me-2" />
@@ -167,8 +167,8 @@ const Usuarios: React.FC = () => {
                 titulo={alvoStatus?.ativo ? 'Desativar usuário' : 'Ativar usuário'}
                 mensagem={alvoStatus?.ativo ? (
                     <>
-                        Desativar <strong>{alvoStatus.nome}</strong>? O usuário perde o acesso ao sistema
-                        e ao bot, mas o histórico de ações é mantido.
+                        Desativar <strong>{alvoStatus.nome}</strong>? O usuário perde o acesso ao sistema,
+                        mas o histórico de ações é mantido.
                     </>
                 ) : (
                     <>Reativar o acesso de <strong>{alvoStatus?.nome}</strong>?</>

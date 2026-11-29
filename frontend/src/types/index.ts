@@ -23,7 +23,7 @@ export interface UsuarioInput {
     nome: string;
     login: string;
     tipo: TipoUsuario;
-    whatsapp: string;
+    whatsapp: string | null; // opcional: contato do usuário
 }
 
 export interface LoginResponse {

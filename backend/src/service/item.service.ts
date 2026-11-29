@@ -8,7 +8,7 @@ import { AppError } from '../utils/app-error';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
 import { validarDecimal, validarTexto } from '../utils/validacao';
 
-/** Conexão do pg-promise: o banco ou uma transação já aberta (ex.: aprovação de solicitações, #11). */
+/** Conexão do pg-promise: o banco ou uma transação já aberta (ex.: quando outra operação precisar criar ou alterar itens na mesma transação). */
 type Conexao = IBaseProtocol<unknown>;
 
 // NUMERIC chega do pg como string: converte para número na própria consulta
@@ -202,7 +202,7 @@ export class ItemService {
                     });
                     return { item, resultado: 'excluida' as const };
                 } catch (error) {
-                    // Outro registro (ex.: solicitação do bot, #11) ainda referencia o item: preserva o histórico
+                    // Outro registro ainda referencia o item (ex.: módulo futuro): preserva o histórico
                     if (codigoErroPg(error) !== PG_ERRO.FOREIGN_KEY_VIOLATION) throw error;
                 }
             }
