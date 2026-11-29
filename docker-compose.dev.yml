@@ -15,7 +15,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-horto}
       TZ: America/Sao_Paulo
     ports:
-      - "${DB_PORT_HOST:-5433}:5432"
+      # Só no próprio computador: o banco não fica acessível pela rede (Wi-Fi)
+      - "127.0.0.1:${DB_PORT_HOST:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -41,7 +42,8 @@ services:
       PORT: 3002
       TZ: America/Sao_Paulo
     ports:
-      - "${API_PORT_HOST:-3002}:3002"
+      # Só no próprio computador: pela rede, a API é acessada através do frontend (proxy de /api e /uploads)
+      - "127.0.0.1:${API_PORT_HOST:-3002}:3002"
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -58,6 +60,7 @@ services:
     environment:
       VITE_PROXY_TARGET: http://backend:3002
     ports:
+      # Aberto na rede: permite testar pelo celular no mesmo Wi-Fi (http://<ip-do-computador>:3001)
       - "${WEB_PORT_HOST:-3001}:3001"
     volumes:
       - ./frontend:/app
