@@ -1,4 +1,4 @@
-import { ESTACAO_LABEL, ESTACOES, Estacao } from '../types';
+import { ESTACAO_LABEL, ESTACOES, Estacao, UNIDADE_ITEM_SIGLA, UnidadeItem } from '../types';
 
 /** 5549999990000 → +55 (49) 99999-0000 */
 export function formatarWhatsapp(numero: string | null | undefined): string {
@@ -21,4 +21,15 @@ export function formatarPeriodo(estacoes: Estacao[]): string {
     const nomes = ESTACOES.filter(e => estacoes.includes(e)).map(e => ESTACAO_LABEL[e].toLowerCase());
     const texto = nomes.join(', ');
     return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Quantidade de inventário com até 3 casas, sem zeros à direita: 12.5 → "12,5"; 3 → "3". */
+export function formatarQuantidade(valor: number | null | undefined): string {
+    if (valor === null || valor === undefined || !Number.isFinite(valor)) return '—';
+    return valor.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
+/** Unidade de um item ao lado da quantidade: 'kg' → "kg", 'pacote' → "pct.", 'outro' → o texto digitado. */
+export function formatarUnidade(item: { unidade: UnidadeItem; unidade_outra: string | null }): string {
+    return item.unidade === 'outro' ? item.unidade_outra ?? '' : UNIDADE_ITEM_SIGLA[item.unidade];
 }

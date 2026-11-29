@@ -18,6 +18,8 @@ import EstufaForm from './pages/EstufaForm'
 import Especies from './pages/Especies'
 import EspecieDetalhe from './pages/EspecieDetalhe'
 import EspecieForm from './pages/EspecieForm'
+import Itens from './pages/Itens'
+import ItemForm from './pages/ItemForm'
 
 function App() {
     return (
@@ -38,6 +40,11 @@ function App() {
                 {/* Espécies — leitura para todos, cadastro e edição para o administrador */}
                 <Route path="especies"            element={<Especies />} />
                 <Route path="especies/nova"       element={<AdminRoute><EspecieForm /></AdminRoute>} />
+
+                {/* Inventário — leitura para todos, cadastro e edição para o administrador */}
+                <Route path="inventario"            element={<Itens />} />
+                <Route path="inventario/novo"       element={<AdminRoute><ItemForm /></AdminRoute>} />
+                <Route path="inventario/:id/editar" element={<AdminRoute><ItemForm /></AdminRoute>} />
                 <Route path="especies/:id"        element={<EspecieDetalhe />} />
                 <Route path="especies/:id/editar" element={<AdminRoute><EspecieForm /></AdminRoute>} />
 

@@ -111,3 +111,92 @@ export interface EspecieInput {
     estacoes: Estacao[];
     procedimentos: { tipo: TipoProcedimento; descricao: string }[];
 }
+
+// Inventário (RF26, RF27)
+export type CategoriaItem = 'semente' | 'adubo' | 'ferramenta' | 'equipamento' | 'outro';
+
+export const CATEGORIAS_ITEM: CategoriaItem[] = ['semente', 'adubo', 'ferramenta', 'equipamento', 'outro'];
+
+export const CATEGORIA_ITEM_LABEL: Record<CategoriaItem, string> = {
+    semente: 'Semente',
+    adubo: 'Adubo',
+    ferramenta: 'Ferramenta',
+    equipamento: 'Equipamento',
+    outro: 'Outro',
+};
+
+/** Localização geral do item (RF27); não tem relação com as estufas. */
+export type LocalizacaoItem = 'deposito' | 'galpao' | 'area_livre';
+
+export const LOCALIZACOES_ITEM: LocalizacaoItem[] = ['deposito', 'galpao', 'area_livre'];
+
+export const LOCALIZACAO_ITEM_LABEL: Record<LocalizacaoItem, string> = {
+    deposito: 'Depósito',
+    galpao: 'Galpão',
+    area_livre: 'Área livre',
+};
+
+/** Unidades de medida (RF26). 'outro' usa o texto livre de `unidade_outra`. */
+export type UnidadeItem = 'unidade' | 'pacote' | 'saco' | 'caixa' | 'kg' | 'g' | 'l' | 'ml' | 'outro';
+
+export const UNIDADES_ITEM: UnidadeItem[] = ['unidade', 'pacote', 'saco', 'caixa', 'kg', 'g', 'l', 'ml', 'outro'];
+
+/** Nome no seletor do formulário. */
+export const UNIDADE_ITEM_LABEL: Record<UnidadeItem, string> = {
+    unidade: 'Unidade (un.)',
+    pacote: 'Pacote (pct.)',
+    saco: 'Saco (sc.)',
+    caixa: 'Caixa (cx.)',
+    kg: 'Quilograma (kg)',
+    g: 'Grama (g)',
+    l: 'Litro (L)',
+    ml: 'Mililitro (mL)',
+    outro: 'Outra (digitar)',
+};
+
+/** Abreviação exibida ao lado das quantidades (use formatarUnidade()). */
+export const UNIDADE_ITEM_SIGLA: Record<Exclude<UnidadeItem, 'outro'>, string> = {
+    unidade: 'un.',
+    pacote: 'pct.',
+    saco: 'sc.',
+    caixa: 'cx.',
+    kg: 'kg',
+    g: 'g',
+    l: 'L',
+    ml: 'mL',
+};
+
+/**
+ * Casas decimais das quantidades de cada unidade: contáveis só aceitam inteiros.
+ * Mesma tabela do backend (src/interface/item.ts); mantenha as duas iguais.
+ */
+export const CASAS_UNIDADE: Record<UnidadeItem, number> = {
+    unidade: 0, pacote: 0, saco: 0, caixa: 0,
+    kg: 3, g: 3, l: 3, ml: 3, outro: 3,
+};
+
+export interface Item {
+    id: number;
+    nome: string;
+    categoria: CategoriaItem;
+    unidade: UnidadeItem;
+    unidade_outra: string | null; // texto livre quando unidade = 'outro'
+    localizacao: LocalizacaoItem;
+    saldo: number; // calculado pela API a partir das movimentações (RF29)
+    ativo: boolean;
+    criado_em: string;
+    atualizado_em: string | null;
+}
+
+export interface ItemInput {
+    nome: string;
+    categoria: CategoriaItem;
+    unidade: UnidadeItem;
+    unidade_outra: string | null;
+    localizacao: LocalizacaoItem;
+}
+
+/** Cadastro: a quantidade inicial vira a primeira movimentação do item (RF26). */
+export interface ItemCadastroInput extends ItemInput {
+    quantidade_inicial: number;
+}

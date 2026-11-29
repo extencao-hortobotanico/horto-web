@@ -17,6 +17,7 @@ const NAV_ITEMS: NavItem[] = [
     { to: '/', label: 'Início' },
     { to: '/estufas', label: 'Estufas' },
     { to: '/especies', label: 'Espécies' },
+    { to: '/inventario', label: 'Inventário' },
     { to: '/usuarios', label: 'Usuários', adminOnly: true },
 ];
 
