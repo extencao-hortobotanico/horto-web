@@ -14,7 +14,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-horto}
       TZ: America/Sao_Paulo
     ports:
-      - "${DB_PORT_HOST:-5433}:5432"
+      # Só no próprio servidor: o banco não fica acessível pela rede
+      - "127.0.0.1:${DB_PORT_HOST:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -40,7 +41,8 @@ services:
       PORT: 3002
       TZ: America/Sao_Paulo
     ports:
-      - "${API_PORT_HOST:-3002}:3002"
+      # Só no próprio servidor: pela rede, a API é acessada através do Nginx do frontend (/api e /uploads)
+      - "127.0.0.1:${API_PORT_HOST:-3002}:3002"
     volumes:
       - uploads:/app/uploads # fotos (RF22, RF23): sobrevivem à recriação do container
     depends_on:
