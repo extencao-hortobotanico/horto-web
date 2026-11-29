@@ -230,6 +230,7 @@ export interface Semeadura {
     especies: SemeaduraEspecie[];
     total_atual: number;
     condicao_atual: { classificacao: ClassificacaoCondicao; data: string } | null; // RF25
+    ultima_foto: { url: string; url_miniatura: string; data: string; classificacao: ClassificacaoCondicao } | null; // RF64/RF66
     criado_em: string;
     atualizado_em: string | null;
 }

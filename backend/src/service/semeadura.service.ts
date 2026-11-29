@@ -40,6 +40,18 @@ const CAMPOS = `
     ), 0)::int                 AS total_atual,
     (SELECT JSON_BUILD_OBJECT('classificacao', c.classificacao, 'data', c.data::text)
      FROM vw_semeadura_condicao_atual c WHERE c.seme_id = s.seme_id) AS condicao_atual,
+    -- RF64/RF66: foto de condição mais recente (fotos de antes da issue 27 não têm miniatura: usam a própria foto)
+    (SELECT JSON_BUILD_OBJECT(
+                'url', '/uploads/' || f.cond_foto,
+                'url_miniatura', '/uploads/' || CASE WHEN f.cond_foto LIKE '%.webp'
+                                                     THEN replace(f.cond_foto, '.webp', '_mini.webp')
+                                                     ELSE f.cond_foto END,
+                'data', f.cond_data::text,
+                'classificacao', f.cond_classificacao)
+     FROM cond_condicao f
+     WHERE f.cond_seme_id = s.seme_id AND f.cond_foto IS NOT NULL
+     ORDER BY f.cond_data DESC, f.cond_id DESC
+     LIMIT 1)                  AS ultima_foto,
     s.seme_criado_em           AS criado_em,
     s.seme_atualizado_em       AS atualizado_em`;
 
