@@ -180,3 +180,8 @@
         padding: 20px 16px;
     }
 }
+
+/* Páginas de detalhe (semeadura, estufa, item): mais largas que os formulários */
+.detalhe-page {
+    max-width: 960px;
+}

@@ -149,11 +149,9 @@ export class EspecieService {
 
     /**
      * Quantidade de semeaduras registradas da espécie (ativas ou encerradas). Recebe a transação de excluir().
-     * TODO(#6): consultar a tabela de semeaduras quando o módulo existir, por exemplo:
-     *   return t.one('SELECT COUNT(*)::int AS n FROM sees_semeadura_especie WHERE sees_espe_id = $1', [id], r => r.n);
      */
-    private async contarSemeaduras(_t: IBaseProtocol<unknown>, _id: number): Promise<number> {
-        return 0;
+    private async contarSemeaduras(t: IBaseProtocol<unknown>, id: number): Promise<number> {
+        return t.one('SELECT COUNT(*)::int AS n FROM sees_semeadura_especie WHERE sees_espe_id = $1', [id], r => r.n);
     }
 
     /** Grava o período de cultivo e os procedimentos de uma espécie (dentro da transação). */

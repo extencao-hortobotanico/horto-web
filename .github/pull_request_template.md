@@ -24,5 +24,6 @@ Closes #
 - [ ] Nomes únicos com índice `LOWER(...)` + erro de unicidade do banco traduzido para 409; listagens por nome com `COLLATE ordem_natural`
 - [ ] Datas `YYYY-MM-DD` tratadas como texto ou `DATE` do banco, nunca convertidas com `new Date(texto)`
 - [ ] Exclusões com verificação de vínculos dentro de `db.tx` + `FOR UPDATE`; registros com histórico são desativados, não apagados
+- [ ] Registros que apontam para estufa, espécie ou item conferem que ele está ativo e o travam com `FOR KEY SHARE` na mesma transação
 - [ ] Formulário de edição não aparece quando o registro não pôde ser carregado
 - [ ] Testado localmente com `docker compose -f docker-compose.dev.yml up --build`

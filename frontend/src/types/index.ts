@@ -200,3 +200,39 @@ export interface ItemInput {
 export interface ItemCadastroInput extends ItemInput {
     quantidade_inicial: number;
 }
+
+// Semeaduras (RF16, RF17)
+export type StatusSemeadura = 'ativa' | 'encerrada';
+
+export const STATUS_SEMEADURA_LABEL: Record<StatusSemeadura, string> = {
+    ativa: 'Ativa',
+    encerrada: 'Encerrada',
+};
+
+export interface SemeaduraEspecie {
+    id: number; // id da linha (espécie dentro da semeadura)
+    especie_id: number;
+    nome_popular: string;
+    nome_cientifico: string | null;
+    quantidade_inicial: number;
+    quantidade_atual: number;
+}
+
+export interface Semeadura {
+    id: number;
+    data: string; // YYYY-MM-DD
+    estufa: { id: number; identificacao: string };
+    status: StatusSemeadura;
+    encerrada_em: string | null; // YYYY-MM-DD
+    motivo_encerramento: string | null;
+    especies: SemeaduraEspecie[];
+    total_atual: number;
+    criado_em: string;
+    atualizado_em: string | null;
+}
+
+export interface SemeaduraInput {
+    data: string; // YYYY-MM-DD
+    estufa_id: number;
+    especies: { especie_id: number; quantidade: number }[];
+}
