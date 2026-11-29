@@ -308,3 +308,19 @@ export interface Movimentacao {
 
 /** Edição do item: a localização muda só por transferência. */
 export type ItemEdicaoInput = Omit<ItemInput, 'localizacao'>;
+
+// Fotos de referência (RF22)
+export type TipoFoto = 'boa' | 'ruim';
+
+export const TIPO_FOTO_LABEL: Record<TipoFoto, string> = {
+    boa: 'Referência boa',
+    ruim: 'Referência ruim',
+};
+
+export interface FotoReferencia {
+    id: number;
+    tipo: TipoFoto;
+    url: string; // /uploads/<arquivo>
+    nome_original: string | null;
+    criado_em: string;
+}

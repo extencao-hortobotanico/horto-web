@@ -161,6 +161,9 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 | POST   | `/api/especies`      | administrador | `{ nome_popular, nome_cientifico?, familia?, observacoes?, estacoes?, procedimentos? }` |
 | PUT    | `/api/especies/:id`  | administrador | mesmos campos; estações e procedimentos são substituídos pelas listas enviadas |
 | DELETE | `/api/especies/:id`  | administrador | exclui; se houver semeaduras registradas, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
+| GET    | `/api/especies/:id/fotos` | autenticado | RF22: fotos de referência (`tipo`: `boa` \| `ruim`, `url`) |
+| POST   | `/api/especies/:id/fotos` | administrador | RF22/RF43: `multipart/form-data` com `tipo` e o arquivo em `foto` (até 10 por tipo) |
+| DELETE | `/api/especies/:id/fotos/:fotoId` | administrador | exclui a foto e o arquivo |
 
 - `estacoes`: lista com `primavera`, `verao`, `outono`, `inverno` (RF09). As 4 estações significam "ano inteiro"; lista vazia, período não informado.
 - `procedimentos`: lista ordenada de `{ tipo, descricao }`, com `tipo` entre `semeadura`, `plantio`, `rega`, `adubacao`, `poda`, `outro` (RF11).
@@ -258,6 +261,12 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 **Datas**
 - Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Valide com `validarData(valor, 'Campo', { permitirFutura, minima })` de `src/utils/data.ts`, que devolve o texto pronto para gravar, e use `hoje()` para a data atual. Nas consultas, selecione as colunas `DATE` como texto (`<coluna>::text AS data`): assim a API sempre responde `YYYY-MM-DD`, e o frontend formata com `formatarData()`. Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
 - Para o **dia de um timestamp** (ex.: `criado_em`), use `diaLocal(timestamp)` de `frontend/src/utils/data.ts`. Não use `.slice(0, 10)`: ele dá o dia em UTC, que depois das 21h de Brasília já é o dia seguinte.
+
+**Imagens (uploads)**
+- Use o middleware `uploadImagem('campo', obrigatorio)` de `src/middleware/upload.middleware.ts`, **depois** de `authenticate`/`authorizeAdmin`. Ele aceita JPG, PNG e WEBP de até 5 MB (RF43), confere a assinatura do arquivo (o tipo enviado pelo navegador pode ser falso) e grava em `uploads/` com nome UUID. As imagens ficam em `/uploads/<arquivo>`: proxy no Vite e no Nginx (`location ^~ /uploads/`, com `client_max_body_size`) e volume `uploads` no `docker-compose.yml`.
+- Grave no banco só o nome do arquivo (com `CHECK` do formato UUID) e devolva a URL `'/uploads/' || <coluna>`.
+- Se a operação falhar depois do upload, apague o arquivo com `removerUpload(req.file?.filename)` no `catch` do controller. Ao excluir o registro, apague o arquivo **depois** do commit.
+- No frontend, valide antes de enviar com `validarImagem(arquivo)` (`src/utils/imagem.ts`) e envie com `FormData`.
 
 **Exclusão de registros com histórico**
 - Verificação + exclusão rodam numa única transação (`db.tx`), com a linha travada (`SELECT ... FOR UPDATE`). Sem isso, um registro vinculado criado entre a verificação e o `DELETE` escapa da regra.
