@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBoxArchive, faRightLeft, faSliders, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
 import ConfirmModal from '../components/ConfirmModal';
+import CondicoesSemeadura from '../components/CondicoesSemeadura';
 import { AjusteModal, EncerrarModal, MudarEstufaModal } from '../components/SemeaduraModais';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
@@ -104,7 +105,8 @@ const SemeaduraDetalhe: React.FC = () => {
     }
 
     const ativa = semeadura.status === 'ativa';
-    const semHistorico = historico.every(e => e.tipo === 'cadastro');
+    // Ajustes, mudanças de estufa e registros de condição contam como histórico (a API recusa a exclusão)
+    const semHistorico = historico.every(e => e.tipo === 'cadastro') && semeadura.condicao_atual === null;
     const atualizar = (s: Semeadura) => {
         setSemeadura(s);
         semeaduraService.historico(s.id).then(res => setHistorico(res.data.data ?? [])).catch(() => undefined);
@@ -196,6 +198,8 @@ const SemeaduraDetalhe: React.FC = () => {
                     </div>
                 </Card.Body>
             </Card>
+
+            <CondicoesSemeadura semeadura={semeadura} onAlterado={carregar} />
 
             <Card className="mb-3">
                 <Card.Body>

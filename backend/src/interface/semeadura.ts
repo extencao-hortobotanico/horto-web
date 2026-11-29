@@ -20,6 +20,8 @@ export interface Semeadura {
     motivo_encerramento: string | null;
     especies: SemeaduraEspecie[];
     total_atual: number;        // soma das quantidades atuais
+    /** RF25: registro de condição mais recente (null = sem registro). */
+    condicao_atual: { classificacao: ClassificacaoCondicao; data: string } | null;
     criado_em: Date;
     atualizado_em: Date | null;
 }
@@ -40,6 +42,8 @@ export interface FiltroSemeaduras {
     status?: StatusSemeadura | 'todas';
     estufaId?: number;
     especieId?: number;
+    /** RF25: condição mais recente; 'sem_registro' = nenhuma condição registrada. */
+    condicao?: ClassificacaoCondicao | 'sem_registro';
 }
 
 /** RF18: motivos de ajuste. Perda e entrega só reduzem; correção e "outro" aumentam ou reduzem. */
@@ -78,3 +82,24 @@ export type EventoSemeadura =
     }
     | { tipo: 'mudanca_estufa'; data: string; criado_em: Date; responsavel: string | null; origem: string; destino: string }
     | { tipo: 'encerramento'; data: string; criado_em: Date | null; responsavel: string | null; motivo: string };
+
+/** RF21: classificação da condição das plantas. */
+export const CLASSIFICACOES_CONDICAO = ['boa', 'ruim'] as const;
+export type ClassificacaoCondicao = typeof CLASSIFICACOES_CONDICAO[number];
+
+/** RF24: registro do histórico de condição da semeadura. */
+export interface Condicao {
+    id: number;
+    classificacao: ClassificacaoCondicao;
+    data: string;               // YYYY-MM-DD (data da observação)
+    observacao: string | null;
+    foto_url: string | null;    // RF23: /uploads/<arquivo>
+    responsavel: string | null;
+    criado_em: Date;
+}
+
+export interface CondicaoInput {
+    classificacao: ClassificacaoCondicao;
+    data: string;
+    observacao: string | null;
+}
