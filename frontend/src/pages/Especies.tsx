@@ -128,7 +128,7 @@ const Especies: React.FC = () => {
                 <div className="text-center py-5"><Spinner animation="border" /></div>
             ) : (
                 <div className="table-card">
-                    <Table hover responsive className="mb-0">
+                    <Table hover responsive className="mb-0 tabela-cartoes">
                         <thead>
                             <tr>
                                 <th>Espécie</th>
@@ -147,14 +147,14 @@ const Especies: React.FC = () => {
                             )}
                             {especies.map(e => (
                                 <tr key={e.id}>
-                                    <td>
+                                    <td className="cartao-titulo">
                                         <Link to={`/especies/${e.id}`} className="fw-medium">{e.nome_popular}</Link>
                                         {e.nome_cientifico && (
                                             <div className="nome-cientifico small">{e.nome_cientifico}</div>
                                         )}
                                     </td>
-                                    <td>{e.familia ?? '—'}</td>
-                                    <td>
+                                    <td data-label="Família">{e.familia ?? '—'}</td>
+                                    <td data-label="Período">
                                         {formatarPeriodo(e.estacoes)}
                                         {/* RF10: aviso discreto quando hoje está fora do período */}
                                         {!dentroDoPeriodo(e, hoje()) && (
@@ -163,7 +163,7 @@ const Especies: React.FC = () => {
                                         )}
                                     </td>
                                     <AdminOnly>
-                                        <td className="text-end text-nowrap">
+                                        <td className="text-end text-nowrap cartao-acoes">
                                             <Link
                                                 to={`/especies/${e.id}/editar`}
                                                 className="btn btn-sm btn-outline-secondary me-2"

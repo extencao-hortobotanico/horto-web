@@ -94,7 +94,7 @@ export const AjusteModal: React.FC<ModalProps> = ({ show, semeadura, onFechar, o
     };
 
     return (
-        <Modal show={show} onHide={onFechar} centered>
+        <Modal show={show} onHide={onFechar} centered fullscreen="sm-down">
             <Form onSubmit={handleSubmit}>
                 <Modal.Header closeButton><Modal.Title>Ajustar quantidade</Modal.Title></Modal.Header>
                 <Modal.Body>
@@ -194,7 +194,7 @@ export const MudarEstufaModal: React.FC<ModalProps> = ({ show, semeadura, onFech
     };
 
     return (
-        <Modal show={show} onHide={onFechar} centered>
+        <Modal show={show} onHide={onFechar} centered fullscreen="sm-down">
             <Form onSubmit={handleSubmit}>
                 <Modal.Header closeButton><Modal.Title>Mudar de estufa</Modal.Title></Modal.Header>
                 <Modal.Body>
@@ -254,7 +254,7 @@ export const EncerrarModal: React.FC<ModalProps> = ({ show, semeadura, onFechar,
     };
 
     return (
-        <Modal show={show} onHide={onFechar} centered>
+        <Modal show={show} onHide={onFechar} centered fullscreen="sm-down">
             <Form onSubmit={handleSubmit}>
                 <Modal.Header closeButton><Modal.Title>Encerrar semeadura</Modal.Title></Modal.Header>
                 <Modal.Body>

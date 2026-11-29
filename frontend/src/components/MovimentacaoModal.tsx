@@ -85,7 +85,7 @@ const MovimentacaoModal: React.FC<Props> = ({ show, item, dataMinima, onFechar, 
     };
 
     return (
-        <Modal show={show} onHide={onFechar} centered>
+        <Modal show={show} onHide={onFechar} centered fullscreen="sm-down">
             <Form onSubmit={handleSubmit}>
                 <Modal.Header closeButton><Modal.Title>Registrar movimentação</Modal.Title></Modal.Header>
                 <Modal.Body>

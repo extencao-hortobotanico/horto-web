@@ -27,4 +27,5 @@ Closes #
 - [ ] Registros que apontam para estufa, espécie ou item conferem que ele está ativo e o travam com `FOR KEY SHARE` na mesma transação
 - [ ] Uploads com `uploadImagem` (depois da autenticação); o arquivo é apagado se a operação falhar e depois do commit da exclusão
 - [ ] Formulário de edição não aparece quando o registro não pôde ser carregado
+- [ ] Tela conferida em 360 px de largura (listas com `tabela-cartoes`, janelas de formulário com `fullscreen="sm-down"`)
 - [ ] Testado localmente com `docker compose -f docker-compose.dev.yml up --build`

@@ -120,7 +120,7 @@ const Semeaduras: React.FC = () => {
                 <div className="text-center py-5"><Spinner animation="border" /></div>
             ) : (
                 <div className="table-card">
-                    <Table hover responsive className="mb-0">
+                    <Table hover responsive className="mb-0 tabela-cartoes">
                         <thead>
                             <tr>
                                 <th>Data</th>
@@ -141,11 +141,11 @@ const Semeaduras: React.FC = () => {
                             )}
                             {semeaduras.map(s => (
                                 <tr key={s.id}>
-                                    <td className="text-nowrap">
+                                    <td className="text-nowrap cartao-titulo">
                                         <Link to={`/semeaduras/${s.id}`} className="fw-medium">{formatarData(s.data)}</Link>
                                     </td>
-                                    <td>{s.estufa.identificacao}</td>
-                                    <td>
+                                    <td data-label="Estufa">{s.estufa.identificacao}</td>
+                                    <td data-label="Espécies">
                                         {s.especies.map(e => (
                                             <div key={e.id}>
                                                 {e.nome_popular}{' '}
@@ -153,10 +153,10 @@ const Semeaduras: React.FC = () => {
                                             </div>
                                         ))}
                                     </td>
-                                    <td className="text-end">{formatarInteiro(s.total_atual)}</td>
-                                    <td><CondicaoBadge condicao={s.condicao_atual} comData /></td>
+                                    <td className="text-end" data-label="Plantas">{formatarInteiro(s.total_atual)}</td>
+                                    <td data-label="Condição"><CondicaoBadge condicao={s.condicao_atual} comData /></td>
                                     {status !== 'ativa' && (
-                                        <td>
+                                        <td data-label="Situação">
                                             <Badge bg={s.status === 'ativa' ? 'success' : 'secondary'}>
                                                 {STATUS_SEMEADURA_LABEL[s.status]}
                                             </Badge>
@@ -169,7 +169,7 @@ const Semeaduras: React.FC = () => {
                             <tfoot>
                                 <tr className="table-total">
                                     <td colSpan={3}>Total ({semeaduras.length} semeaduras)</td>
-                                    <td className="text-end">{formatarInteiro(total)}</td>
+                                    <td className="text-end" data-label="Plantas">{formatarInteiro(total)}</td>
                                     <td />
                                     {status !== 'ativa' && <td />}
                                 </tr>

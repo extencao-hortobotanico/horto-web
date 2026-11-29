@@ -132,7 +132,7 @@ const Itens: React.FC = () => {
                 <div className="text-center py-5"><Spinner animation="border" /></div>
             ) : (
                 <div className="table-card">
-                    <Table hover responsive className="mb-0">
+                    <Table hover responsive className="mb-0 tabela-cartoes">
                         <thead>
                             <tr>
                                 <th>Item</th>
@@ -152,14 +152,14 @@ const Itens: React.FC = () => {
                             )}
                             {itens.map(i => (
                                 <tr key={i.id}>
-                                    <td><Link to={`/inventario/${i.id}`} className="fw-medium">{i.nome}</Link></td>
-                                    <td>{CATEGORIA_ITEM_LABEL[i.categoria]}</td>
-                                    <td>{LOCALIZACAO_ITEM_LABEL[i.localizacao]}</td>
-                                    <td className="text-end text-nowrap">
+                                    <td className="cartao-titulo"><Link to={`/inventario/${i.id}`} className="fw-medium">{i.nome}</Link></td>
+                                    <td data-label="Categoria">{CATEGORIA_ITEM_LABEL[i.categoria]}</td>
+                                    <td data-label="Localização">{LOCALIZACAO_ITEM_LABEL[i.localizacao]}</td>
+                                    <td className="text-end text-nowrap" data-label="Saldo">
                                         {formatarQuantidade(i.saldo)} <span className="text-muted">{formatarUnidade(i)}</span>
                                     </td>
                                     <AdminOnly>
-                                        <td className="text-end text-nowrap">
+                                        <td className="text-end text-nowrap cartao-acoes">
                                             <Link
                                                 to={`/inventario/${i.id}/editar`}
                                                 className="btn btn-sm btn-outline-secondary me-2"
