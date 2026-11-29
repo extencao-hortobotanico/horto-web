@@ -22,6 +22,8 @@ export interface Semeadura {
     total_atual: number;        // soma das quantidades atuais
     /** RF25: registro de condição mais recente (null = sem registro). */
     condicao_atual: { classificacao: ClassificacaoCondicao; data: string } | null;
+    /** RF64/RF66: foto de condição mais recente (null = nenhuma foto registrada). */
+    ultima_foto: { url: string; url_miniatura: string; data: string; classificacao: ClassificacaoCondicao } | null;
     criado_em: Date;
     atualizado_em: Date | null;
 }

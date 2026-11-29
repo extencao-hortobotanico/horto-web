@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import { useLinhaClicavel } from '../hooks/useLinhaClicavel';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -14,6 +15,7 @@ import { formatarInteiro, formatarNumero } from '../utils/formatadores';
 
 /** Lista de estufas (todos os usuários) com edição e exclusão para o administrador (RF06, RF07). */
 const Estufas: React.FC = () => {
+    const linha = useLinhaClicavel(); // a linha (ou o cartão) inteira abre o detalhe
     const { isAdmin } = useAuth();
     const toast = useToast();
     const [estufas, setEstufas] = useState<Estufa[]>([]);
@@ -102,7 +104,7 @@ const Estufas: React.FC = () => {
                                 </tr>
                             )}
                             {estufas.map(e => (
-                                <tr key={e.id}>
+                                <tr key={e.id} {...linha(`/estufas/${e.id}`)}>
                                     <td className="cartao-titulo"><Link to={`/estufas/${e.id}`} className="fw-medium">{e.identificacao}</Link></td>
                                     <td className="text-end" data-label="Comprimento (m)">{formatarNumero(e.comprimento)}</td>
                                     <td className="text-end" data-label="Largura (m)">{formatarNumero(e.largura)}</td>

@@ -14,6 +14,8 @@ export interface FotoVisual {
     titulo?: string;           // ex.: "29/11/2026"
     classificacao?: ClassificacaoCondicao;
     detalhes?: (string | null | undefined)[]; // linhas da legenda (observação, estufa, responsável)
+    /** Espécies desta foto para o "Comparar" (ex.: fotos de semeaduras diferentes); senão, vale especiesComparacao. */
+    especies?: EspecieComparacao[];
 }
 
 interface Props {
@@ -62,7 +64,8 @@ const VisualizadorFotos: React.FC<Props> = ({ fotos, indice, onFechar, especiesC
 
     if (!aberto) return null;
     const foto = fotos[atual];
-    const podeComparar = especiesComparacao.length > 0;
+    const especiesDaFoto = foto.especies ?? especiesComparacao;
+    const podeComparar = especiesDaFoto.length > 0;
 
     const fimToque = (e: React.TouchEvent) => {
         if (inicioToque.current === null || ampliado) return;
@@ -113,7 +116,7 @@ const VisualizadorFotos: React.FC<Props> = ({ fotos, indice, onFechar, especiesC
                 </div>
                 {comparando && podeComparar && (
                     <div className="visualizador-comparacao">
-                        <ComparacaoReferencias especies={especiesComparacao} />
+                        <ComparacaoReferencias key={especiesDaFoto.map(e => e.id).join(',')} especies={especiesDaFoto} />
                     </div>
                 )}
             </div>

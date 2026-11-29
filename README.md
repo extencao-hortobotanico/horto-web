@@ -178,7 +178,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 
 | Método | Rota                   | Acesso        | Descrição |
 |--------|------------------------|---------------|-----------|
-| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras, com a condição atual (RF25); filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id`, `condicao=boa\|ruim\|sem_registro` |
+| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras, com a condição atual (RF25) e a `ultima_foto` de condição (RF64, RF66); filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id`, `condicao=boa\|ruim\|sem_registro` |
 | GET    | `/api/semeaduras/:id`  | autenticado   | detalhe, com as espécies e as quantidades semeada e atual |
 | GET    | `/api/semeaduras/:id/historico` | autenticado | cadastro, ajustes, mudanças de estufa e encerramento, em ordem cronológica |
 | POST   | `/api/semeaduras`      | administrador | `{ data, estufa_id, especies: [{ especie_id, quantidade }] }`; a resposta traz `avisos` (RF17) |

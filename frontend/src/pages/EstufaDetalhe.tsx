@@ -4,7 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faPlus } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
-import CondicaoBadge from '../components/CondicaoBadge';
+import SemeaduraResumo from '../components/SemeaduraResumo';
+import VisualizadorFotos from '../components/VisualizadorFotos';
 import { mensagemErro } from '../services/api';
 import { estufaService } from '../services/estufaService';
 import { Estufa, Semeadura, TotalEspecieEstufa } from '../types';
@@ -12,13 +13,14 @@ import { formatarData, formatarInteiro, formatarNumero } from '../utils/formatad
 
 /**
  * RF05: conteúdo da estufa — semeaduras ativas com data, espécies, quantidades e condição atual,
- * e o total de cada espécie. Visível a todos.
+ * e o total de cada espécie, com a última foto de cada semeadura (RF66). Visível a todos.
  */
 const EstufaDetalhe: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [estufa, setEstufa] = useState<Estufa | null>(null);
     const [semeaduras, setSemeaduras] = useState<Semeadura[]>([]);
     const [especies, setEspecies] = useState<TotalEspecieEstufa[]>([]);
+    const [aberta, setAberta] = useState<number | null>(null); // RF51: índice no visualizador
     const [error, setError] = useState('');
     const [carregando, setCarregando] = useState(true);
 
@@ -48,6 +50,9 @@ const EstufaDetalhe: React.FC = () => {
             </div>
         );
     }
+
+    // RF66: semeaduras com foto, para abrir no visualizador
+    const comFoto = semeaduras.filter(s => s.ultima_foto);
 
     return (
         <div className="detalhe-page">
@@ -127,43 +132,34 @@ const EstufaDetalhe: React.FC = () => {
                             <Link to={`/semeaduras?estufa_id=${estufa.id}`} className="small">Ver na lista de semeaduras</Link>
                         )}
                     </div>
+                    {/* RF05/RF66: data, espécies com quantidades, condição atual e a última foto */}
                     {semeaduras.length === 0 ? (
                         <p className="text-muted mb-0">Nenhuma semeadura ativa nesta estufa.</p>
                     ) : (
-                        <div className="table-responsive">
-                            <Table size="sm" hover className="mb-0 tabela-cartoes">
-                                <thead>
-                                    <tr>
-                                        <th>Data</th>
-                                        <th>Espécies</th>
-                                        <th className="text-end">Plantas</th>
-                                        <th>Condição</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {semeaduras.map(s => (
-                                        <tr key={s.id}>
-                                            <td className="text-nowrap cartao-titulo">
-                                                <Link to={`/semeaduras/${s.id}`} className="fw-medium">{formatarData(s.data)}</Link>
-                                            </td>
-                                            <td data-label="Espécies">
-                                                {s.especies.map(e => (
-                                                    <div key={e.id}>
-                                                        {e.nome_popular}{' '}
-                                                        <span className="text-muted small">({formatarInteiro(e.quantidade_atual)})</span>
-                                                    </div>
-                                                ))}
-                                            </td>
-                                            <td className="text-end" data-label="Plantas">{formatarInteiro(s.total_atual)}</td>
-                                            <td data-label="Condição"><CondicaoBadge condicao={s.condicao_atual} comData /></td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </div>
+                        semeaduras.map(s => (
+                            <SemeaduraResumo
+                                key={s.id}
+                                semeadura={s}
+                                onAbrirFoto={() => setAberta(comFoto.findIndex(c => c.id === s.id))}
+                            />
+                        ))
                     )}
                 </Card.Body>
             </Card>
+
+            {/* Cada foto compara com as espécies da própria semeadura */}
+            <VisualizadorFotos
+                fotos={comFoto.map(s => ({
+                    chave: s.id,
+                    url: s.ultima_foto!.url,
+                    titulo: formatarData(s.ultima_foto!.data),
+                    classificacao: s.ultima_foto!.classificacao,
+                    detalhes: [`Semeadura de ${formatarData(s.data)}: ${s.especies.map(e => e.nome_popular).join(', ')}`],
+                    especies: s.especies.map(e => ({ id: e.especie_id, nome: e.nome_popular })),
+                }))}
+                indice={aberta}
+                onFechar={() => setAberta(null)}
+            />
         </div>
     );
 };

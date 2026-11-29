@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faPlus, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import { useLinhaClicavel } from '../hooks/useLinhaClicavel';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -19,6 +20,7 @@ import { formatarPeriodo } from '../utils/formatadores';
  * edição e exclusão para o administrador (RF14, RF15).
  */
 const Especies: React.FC = () => {
+    const linha = useLinhaClicavel(); // a linha (ou o cartão) inteira abre o detalhe
     const { isAdmin } = useAuth();
     const toast = useToast();
     // Filtros na URL: o "voltar" do navegador mantém a seleção
@@ -146,7 +148,7 @@ const Especies: React.FC = () => {
                                 </tr>
                             )}
                             {especies.map(e => (
-                                <tr key={e.id}>
+                                <tr key={e.id} {...linha(`/especies/${e.id}`)}>
                                     <td className="cartao-titulo">
                                         <Link to={`/especies/${e.id}`} className="fw-medium">{e.nome_popular}</Link>
                                         {e.nome_cientifico && (
