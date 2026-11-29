@@ -83,6 +83,93 @@ export class SemeaduraController {
         }
     }
 
+    public async historico(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const eventos = await this.semeaduraService.historico(id);
+            if (!eventos) {
+                res.status(404).json({ success: false, message: 'Semeadura não encontrada' });
+                return;
+            }
+            res.status(200).json({ success: true, data: eventos, message: 'Histórico encontrado com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao buscar histórico da semeadura');
+        }
+    }
+
+    /** RF18 */
+    public async ajustar(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const { semeadura_especie_id, sentido, quantidade, motivo, observacao, data } = req.body;
+            const r = await this.semeaduraService.ajustarQuantidade(
+                id, { semeadura_especie_id, sentido, quantidade, motivo, observacao, data }, req.idUsuario!
+            );
+
+            await this.logService.registrar({
+                idUsuario: req.idUsuario!,
+                acao: 'AJUSTAR_QUANTIDADE_SEMEADURA',
+                entidade: 'semeadura',
+                entidadeId: id,
+                descricao: `Ajuste de ${r.delta > 0 ? '+' : ''}${r.delta} em ${r.especie} (${r.anterior} → ${r.atual}), ` +
+                    `motivo: ${motivo}, data ${formatarData(String(data))}`,
+                ip: clientIp(req)
+            });
+
+            res.status(200).json({ success: true, data: r.semeadura, message: 'Quantidade ajustada com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao ajustar quantidade');
+        }
+    }
+
+    /** RF19 */
+    public async mudarEstufa(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const { estufa_destino_id, data } = req.body;
+            const { semeadura, origem } = await this.semeaduraService.mudarEstufa(id, { estufa_destino_id, data }, req.idUsuario!);
+
+            await this.logService.registrar({
+                idUsuario: req.idUsuario!,
+                acao: 'MOVER_SEMEADURA',
+                entidade: 'semeadura',
+                entidadeId: id,
+                descricao: `Semeadura de ${formatarData(semeadura.data)} movida da estufa "${origem}" para ` +
+                    `"${semeadura.estufa.identificacao}" em ${formatarData(String(data))}`,
+                ip: clientIp(req)
+            });
+
+            res.status(200).json({
+                success: true, data: semeadura, message: `Semeadura movida para a estufa ${semeadura.estufa.identificacao}`
+            });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao mudar a semeadura de estufa');
+        }
+    }
+
+    /** RF20 */
+    public async encerrar(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const { data, motivo } = req.body;
+            const semeadura = await this.semeaduraService.encerrar(id, { data, motivo }, req.idUsuario!);
+
+            await this.logService.registrar({
+                idUsuario: req.idUsuario!,
+                acao: 'ENCERRAR_SEMEADURA',
+                entidade: 'semeadura',
+                entidadeId: id,
+                descricao: `Semeadura de ${formatarData(semeadura.data)} (estufa "${semeadura.estufa.identificacao}") ` +
+                    `encerrada em ${formatarData(semeadura.encerrada_em!)}: ${semeadura.motivo_encerramento}`,
+                ip: clientIp(req)
+            });
+
+            res.status(200).json({ success: true, data: semeadura, message: 'Semeadura encerrada com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao encerrar semeadura');
+        }
+    }
+
     public async excluir(req: Request, res: Response): Promise<void> {
         try {
             const id = parseId(req.params.id);

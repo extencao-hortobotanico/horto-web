@@ -236,3 +236,36 @@ export interface SemeaduraInput {
     estufa_id: number;
     especies: { especie_id: number; quantidade: number }[];
 }
+
+// Histórico das semeaduras (RF18, RF19, RF20)
+export type MotivoAjuste = 'perda' | 'entrega_prefeitura' | 'correcao_contagem' | 'outro';
+
+export const MOTIVOS_AJUSTE: MotivoAjuste[] = ['perda', 'entrega_prefeitura', 'correcao_contagem', 'outro'];
+
+export const MOTIVO_AJUSTE_LABEL: Record<MotivoAjuste, string> = {
+    perda: 'Perda',
+    entrega_prefeitura: 'Entrega à prefeitura',
+    correcao_contagem: 'Correção de contagem',
+    outro: 'Outro',
+};
+
+/** Perda e entrega só reduzem a quantidade (mesma regra da API). */
+export const MOTIVOS_SO_REDUCAO: MotivoAjuste[] = ['perda', 'entrega_prefeitura'];
+
+export interface AjusteInput {
+    semeadura_especie_id: number;
+    sentido: 'aumento' | 'reducao';
+    quantidade: number;
+    motivo: MotivoAjuste;
+    observacao: string | null;
+    data: string;
+}
+
+export type EventoSemeadura =
+    | { tipo: 'cadastro'; data: string; criado_em: string; responsavel: string | null; estufa: string }
+    | {
+        tipo: 'ajuste'; data: string; criado_em: string; responsavel: string | null;
+        especie: string; quantidade: number; motivo: MotivoAjuste; observacao: string | null;
+    }
+    | { tipo: 'mudanca_estufa'; data: string; criado_em: string; responsavel: string | null; origem: string; destino: string }
+    | { tipo: 'encerramento'; data: string; criado_em: string | null; responsavel: string | null; motivo: string };
