@@ -5,7 +5,7 @@ import { AppError } from './app-error';
  * Estações do ano no hemisfério sul (datas aproximadas):
  *   primavera 22/09–20/12, verão 21/12–19/03, outono 20/03–20/06, inverno 21/06–21/09.
  *
- * Usada pelos alertas de semeadura fora do período de cultivo (RF10, RF17) e pelo bot (RFB11).
+ * Usada pelos alertas de semeadura fora do período de cultivo (RF10, RF17).
  */
 
 const DATA_TEXTO_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;

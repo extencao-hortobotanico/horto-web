@@ -165,7 +165,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 - `estacoes`: lista com `primavera`, `verao`, `outono`, `inverno` (RF09). As 4 estações significam "ano inteiro"; lista vazia, período não informado.
 - `procedimentos`: lista ordenada de `{ tipo, descricao }`, com `tipo` entre `semeadura`, `plantio`, `rega`, `adubacao`, `poda`, `outro` (RF11).
 - Espécies desativadas (RF15) somem das listagens e das listas de escolha, mas continuam referenciadas no histórico das semeaduras.
-- Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17, RFB11). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
+- Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
 
 ### Inventário
 
@@ -181,7 +181,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 - `unidade`: `unidade`, `pacote`, `saco`, `caixa` (quantidades inteiras), `kg`, `g`, `l`, `ml` ou `outro` (até 3 casas). Com `outro`, `unidade_outra` traz o texto digitado (até 20 caracteres); nas demais, é `null`. Valide quantidades com `validarQuantidade(valor, campo, unidade)` de `item.service.ts`, que aplica essa regra; a tabela de casas (`CASAS_UNIDADE`) existe igual no backend (`interface/item.ts`) e no frontend (`types/index.ts`). Trocar para uma unidade inteira é recusado se o saldo atual for fracionado.
 - `quantidade_inicial`: maior ou igual a zero, com as casas permitidas pela unidade. Não é guardada no item: vira a primeira movimentação (`entrada` com `moin_inicial = true`, motivo "Saldo inicial"). Zero não gera movimentação.
 - O saldo (RF29) vem sempre da view `vw_item_saldo`, que soma as movimentações de `moin_movimentacao_inventario`. Entradas somam, saídas subtraem, ajustes somam com sinal e transferências não alteram o saldo.
-- Os métodos de `ItemService` (`criar`, `atualizar`, `excluir`) aceitam uma transação já aberta, para a aprovação de solicitações do bot (#11).
+- Os métodos de `ItemService` (`criar`, `atualizar`, `excluir`) aceitam uma transação já aberta, para operações que precisem criar ou alterar itens junto com outros dados.
 
 `GET /health` verifica se a API está no ar.
 
@@ -190,7 +190,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 | Tipo | Perfil         | Permissões |
 |------|----------------|------------|
 | 1    | Administrador  | cadastra e edita tudo, gerencia usuários, aprova solicitações (RF33) |
-| 2    | Usuário comum  | apenas visualiza no sistema web; alterações são solicitadas pelo bot (RF34) |
+| 2    | Usuário comum  | apenas visualiza; as alterações são feitas por um administrador (RF34) |
 
 Usuários não são excluídos, apenas desativados, preservando o histórico (RF36). Um usuário desativado perde o acesso imediatamente, mesmo com token válido.
 
