@@ -99,8 +99,9 @@ export class ItemService {
                AND ($1::text IS NULL OR i.item_nome ILIKE $1)
                AND ($2::text IS NULL OR i.item_categoria = $2)
                AND ($3::text IS NULL OR i.item_localizacao = $3)
+               AND ($4::boolean IS NULL OR s.saldo = 0)   -- RF63: só os itens com saldo zerado
              ORDER BY i.item_nome COLLATE ordem_natural`,
-            [busca, filtro.categoria ?? null, filtro.localizacao ?? null]
+            [busca, filtro.categoria ?? null, filtro.localizacao ?? null, filtro.saldoZerado ? true : null]
         );
     }
 
@@ -114,6 +115,10 @@ export class ItemService {
             filtro.categoria = query.categoria as CategoriaItem;
         }
         if (query.localizacao) filtro.localizacao = this.validarLocalizacao(query.localizacao, 'Filtro de localização inválido');
+        if (query.saldo !== undefined) {
+            if (query.saldo !== 'zerado') throw new AppError('Filtro de saldo inválido (use zerado)');
+            filtro.saldoZerado = true;
+        }
         return filtro;
     }
 

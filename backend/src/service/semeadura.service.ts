@@ -6,7 +6,7 @@ import {
     MotivoAjuste, MudancaEstufaInput, Semeadura, SemeaduraEspecieInput, SemeaduraInput
 } from '../interface/semeadura';
 import { AppError } from '../utils/app-error';
-import { formatarData, validarData } from '../utils/data';
+import { formatarData, hoje, validarData } from '../utils/data';
 import { codigoErroPg, PG_ERRO } from '../utils/db-errors';
 import { descreverPeriodo, dentroDoPeriodo, ESTACAO_NOME, estacaoDaData } from '../utils/estacao';
 import { validarIdInformado, validarInteiro, validarTextoLongo } from '../utils/validacao';
@@ -80,8 +80,13 @@ export class SemeaduraService {
                AND ($4::text IS NULL OR COALESCE(
                        (SELECT c.classificacao FROM vw_semeadura_condicao_atual c WHERE c.seme_id = s.seme_id),
                        'sem_registro') = $4)
+               -- RF60: sem acompanhamento há N dias ou mais (último registro de condição ou, sem nenhum, a data da semeadura)
+               AND ($5::int IS NULL OR COALESCE(
+                       (SELECT MAX(c.cond_data) FROM cond_condicao c WHERE c.cond_seme_id = s.seme_id),
+                       s.seme_data) <= $6::date - $5::int)
              ORDER BY s.seme_data DESC, s.seme_id DESC`,
-            [status, filtro.estufaId ?? null, filtro.especieId ?? null, filtro.condicao ?? null]
+            [status, filtro.estufaId ?? null, filtro.especieId ?? null, filtro.condicao ?? null,
+             filtro.semAcompanhamentoDias ?? null, hoje()]
         );
     }
 

@@ -24,6 +24,7 @@ const Itens: React.FC = () => {
     const [params, setParams] = useSearchParams();
     const categoria = (params.get('categoria') ?? '') as CategoriaItem | '';
     const localizacao = (params.get('localizacao') ?? '') as LocalizacaoItem | '';
+    const saldo = params.get('saldo') === 'zerado' ? 'zerado' : ''; // RF63: link do painel inicial
     const buscaUrl = params.get('busca') ?? '';
     const [busca, setBusca] = useState(buscaUrl);
     const [itens, setItens] = useState<Item[]>([]);
@@ -45,7 +46,7 @@ const Itens: React.FC = () => {
         return () => clearTimeout(timer);
     }, [busca, alterarFiltro]);
 
-    const filtrando = !!(buscaUrl || categoria || localizacao);
+    const filtrando = !!(buscaUrl || categoria || localizacao || saldo);
 
     const carregar = useCallback(async () => {
         setLoading(true);
@@ -55,6 +56,7 @@ const Itens: React.FC = () => {
             if (buscaUrl) filtro.busca = buscaUrl;
             if (categoria) filtro.categoria = categoria;
             if (localizacao) filtro.localizacao = localizacao;
+            if (saldo) filtro.saldo = saldo;
             const response = await itemService.listar(filtro);
             setItens(response.data.data ?? []);
         } catch (err) {
@@ -62,7 +64,7 @@ const Itens: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [buscaUrl, categoria, localizacao]);
+    }, [buscaUrl, categoria, localizacao, saldo]);
 
     useEffect(() => {
         carregar();

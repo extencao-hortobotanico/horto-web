@@ -9,6 +9,8 @@ export interface FiltroSemeaduras {
     especie_id?: number;
     /** RF25: condição mais recente ('sem_registro' = nenhuma registrada). */
     condicao?: ClassificacaoCondicao | 'sem_registro';
+    /** RF60: sem registro de condição há N dias ou mais. */
+    sem_acompanhamento?: number;
 }
 
 export const semeaduraService = {
