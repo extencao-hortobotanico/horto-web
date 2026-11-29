@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBoxArchive, faRightLeft, faSliders, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
 import ConfirmModal from '../components/ConfirmModal';
+import CondicoesSemeadura from '../components/CondicoesSemeadura';
 import { AjusteModal, EncerrarModal, MudarEstufaModal } from '../components/SemeaduraModais';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
@@ -196,6 +197,8 @@ const SemeaduraDetalhe: React.FC = () => {
                     </div>
                 </Card.Body>
             </Card>
+
+            <CondicoesSemeadura semeadura={semeadura} onAlterado={carregar} />
 
             <Card className="mb-3">
                 <Card.Body>

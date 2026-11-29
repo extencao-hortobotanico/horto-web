@@ -174,13 +174,16 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 
 | Método | Rota                   | Acesso        | Descrição |
 |--------|------------------------|---------------|-----------|
-| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras; filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id` |
+| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras, com a condição atual (RF25); filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id`, `condicao=boa\|ruim\|sem_registro` |
 | GET    | `/api/semeaduras/:id`  | autenticado   | detalhe, com as espécies e as quantidades semeada e atual |
 | GET    | `/api/semeaduras/:id/historico` | autenticado | cadastro, ajustes, mudanças de estufa e encerramento, em ordem cronológica |
 | POST   | `/api/semeaduras`      | administrador | `{ data, estufa_id, especies: [{ especie_id, quantidade }] }`; a resposta traz `avisos` (RF17) |
 | POST   | `/api/semeaduras/:id/ajustes` | administrador | RF18: `{ semeadura_especie_id, sentido: aumento\|reducao, quantidade, motivo, observacao?, data }` |
 | POST   | `/api/semeaduras/:id/mudar-estufa` | administrador | RF19: `{ estufa_destino_id, data }`; move a semeadura inteira |
 | POST   | `/api/semeaduras/:id/encerrar` | administrador | RF20: `{ data, motivo }`; só quando não restam plantas |
+| GET    | `/api/semeaduras/:id/condicoes` | autenticado | RF24: histórico de condição em ordem cronológica, com `foto_url` |
+| POST   | `/api/semeaduras/:id/condicoes` | administrador | RF21/RF23: `multipart/form-data` com `classificacao` (`boa`\|`ruim`), `data`, `observacao?` e a foto opcional em `foto` |
+| DELETE | `/api/semeaduras/:id/condicoes/:condicaoId` | administrador | exclui um registro feito por engano (e a foto) |
 | DELETE | `/api/semeaduras/:id`  | administrador | exclui um cadastro feito por engano; com histórico, responde 409 (encerre a semeadura) |
 
 - `data`: `YYYY-MM-DD`, não pode ser futura. Quantidades: inteiros de 1 a 1.000.000; cada espécie aparece uma vez.
@@ -189,6 +192,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 - **RF18:** `motivo` entre `perda`, `entrega_prefeitura` (as duas só reduzem), `correcao_contagem` e `outro` (exige `observacao`). A quantidade atual nunca fica negativa.
 - **RF19:** o responsável é o usuário logado. A data não pode ser anterior à última mudança de estufa. **RF20:** a data não pode ser anterior ao último registro. Semeaduras encerradas não aceitam novos ajustes nem mudanças (409).
 - Ajustes, mudanças e encerramento travam a semeadura (`FOR UPDATE`), para que dois registros simultâneos não passem juntos pelas checagens de saldo e de encerramento.
+- **Condição (RF21 a RF25):** ligada à semeadura, então acompanha as mudanças de estufa (RF19). A condição atual é a de data mais recente (view `vw_semeadura_condicao_atual`). Semeaduras encerradas não recebem nem perdem registros (409).
 - Exclusão de estufa (RF07): recusada com semeaduras ativas; com semeaduras encerradas, a estufa é desativada. Espécie (RF15): com qualquer semeadura, é desativada.
 
 ### Inventário

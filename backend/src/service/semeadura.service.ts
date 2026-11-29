@@ -38,6 +38,8 @@ const CAMPOS = `
     COALESCE((
         SELECT SUM(se.sees_quantidade_atual) FROM sees_semeadura_especie se WHERE se.sees_seme_id = s.seme_id
     ), 0)::int                 AS total_atual,
+    (SELECT JSON_BUILD_OBJECT('classificacao', c.classificacao, 'data', c.data::text)
+     FROM vw_semeadura_condicao_atual c WHERE c.seme_id = s.seme_id) AS condicao_atual,
     s.seme_criado_em           AS criado_em,
     s.seme_atualizado_em       AS atualizado_em`;
 
@@ -62,8 +64,12 @@ export class SemeaduraService {
                AND ($2::int IS NULL OR s.seme_estu_id = $2)
                AND ($3::int IS NULL OR EXISTS (
                        SELECT 1 FROM sees_semeadura_especie se WHERE se.sees_seme_id = s.seme_id AND se.sees_espe_id = $3))
+               -- RF25: condição mais recente (ou nenhum registro)
+               AND ($4::text IS NULL OR COALESCE(
+                       (SELECT c.classificacao FROM vw_semeadura_condicao_atual c WHERE c.seme_id = s.seme_id),
+                       'sem_registro') = $4)
              ORDER BY s.seme_data DESC, s.seme_id DESC`,
-            [status, filtro.estufaId ?? null, filtro.especieId ?? null]
+            [status, filtro.estufaId ?? null, filtro.especieId ?? null, filtro.condicao ?? null]
         );
     }
 

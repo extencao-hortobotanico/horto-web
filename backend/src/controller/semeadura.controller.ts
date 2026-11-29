@@ -1,5 +1,9 @@
 import { Request, Response } from 'express';
-import { FiltroSemeaduras, Semeadura, STATUS_SEMEADURA, StatusSemeadura } from '../interface/semeadura';
+import {
+    ClassificacaoCondicao, CLASSIFICACOES_CONDICAO, FiltroSemeaduras, Semeadura, STATUS_SEMEADURA, StatusSemeadura
+} from '../interface/semeadura';
+import { removerUpload } from '../middleware/upload.middleware';
+import { CondicaoService } from '../service/condicao.service';
 import { LogService } from '../service/log.service';
 import { SemeaduraService } from '../service/semeadura.service';
 import { AppError } from '../utils/app-error';
@@ -11,7 +15,7 @@ function descreverEspecies(semeadura: Semeadura): string {
     return semeadura.especies.map(e => `${e.nome_popular} (${e.quantidade_atual})`).join(', ');
 }
 
-/** Filtros da listagem: ?status=ativa|encerrada|todas&estufa_id=&especie_id= */
+/** Filtros da listagem: ?status=ativa|encerrada|todas&estufa_id=&especie_id=&condicao=boa|ruim|sem_registro */
 function lerFiltro(query: Request['query']): FiltroSemeaduras {
     const filtro: FiltroSemeaduras = {};
     if (query.status !== undefined) {
@@ -23,10 +27,18 @@ function lerFiltro(query: Request['query']): FiltroSemeaduras {
     }
     if (query.estufa_id) filtro.estufaId = parseId(query.estufa_id, 'estufa_id');
     if (query.especie_id) filtro.especieId = parseId(query.especie_id, 'especie_id');
+    if (query.condicao !== undefined) {
+        const condicao = String(query.condicao);
+        if (condicao !== 'sem_registro' && !CLASSIFICACOES_CONDICAO.includes(condicao as ClassificacaoCondicao)) {
+            throw new AppError('Filtro de condição inválido (use boa, ruim ou sem_registro)');
+        }
+        filtro.condicao = condicao as FiltroSemeaduras['condicao'];
+    }
     return filtro;
 }
 
 export class SemeaduraController {
+    private condicaoService = new CondicaoService();
     private semeaduraService: SemeaduraService;
     private logService: LogService;
 
@@ -167,6 +179,68 @@ export class SemeaduraController {
             res.status(200).json({ success: true, data: semeadura, message: 'Semeadura encerrada com sucesso' });
         } catch (error) {
             responderErro(res, error, 'Erro ao encerrar semeadura');
+        }
+    }
+
+    /** RF24 */
+    public async condicoes(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const condicoes = await this.condicaoService.historico(id);
+            if (!condicoes) {
+                res.status(404).json({ success: false, message: 'Semeadura não encontrada' });
+                return;
+            }
+            res.status(200).json({ success: true, data: condicoes, message: 'Histórico de condição encontrado com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao buscar histórico de condição');
+        }
+    }
+
+    /** RF21/RF23: multipart com classificacao, data, observacao e a foto opcional no campo "foto". */
+    public async registrarCondicao(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const { classificacao, data, observacao } = req.body;
+            const condicao = await this.condicaoService.registrar(
+                id, { classificacao, data, observacao }, req.file?.filename ?? null, req.idUsuario!
+            );
+
+            await this.logService.registrar({
+                idUsuario: req.idUsuario!,
+                acao: 'REGISTRAR_CONDICAO',
+                entidade: 'semeadura',
+                entidadeId: id,
+                descricao: `Condição ${condicao.classificacao} registrada em ${formatarData(condicao.data)}` +
+                    (condicao.foto_url ? ', com foto' : ''),
+                ip: clientIp(req)
+            });
+
+            res.status(201).json({ success: true, data: condicao, message: 'Condição registrada com sucesso' });
+        } catch (error) {
+            removerUpload(req.file?.filename); // o registro não foi gravado: a foto não fica órfã
+            responderErro(res, error, 'Erro ao registrar condição');
+        }
+    }
+
+    public async excluirCondicao(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const condicaoId = parseId(req.params.condicaoId, 'condicaoId');
+            const { classificacao, data } = await this.condicaoService.excluir(id, condicaoId);
+
+            await this.logService.registrar({
+                idUsuario: req.idUsuario!,
+                acao: 'EXCLUIR_CONDICAO',
+                entidade: 'semeadura',
+                entidadeId: id,
+                descricao: `Registro de condição ${classificacao} de ${formatarData(data)} excluído`,
+                ip: clientIp(req)
+            });
+
+            res.status(200).json({ success: true, message: 'Registro de condição excluído com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao excluir registro de condição');
         }
     }
 

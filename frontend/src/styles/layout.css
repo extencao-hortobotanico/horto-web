@@ -225,3 +225,33 @@
     padding: 2px 6px;
     opacity: 0.9;
 }
+
+/* Histórico de condição (RF24) */
+.condicoes-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.condicao-item {
+    padding: 10px 12px;
+    border-left: 3px solid var(--border);
+    background: var(--bg);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.condicao-boa { border-left-color: var(--bs-success); }
+.condicao-ruim { border-left-color: var(--bs-danger); }
+
+.condicao-foto,
+.condicao-previa {
+    max-width: 220px;
+    max-height: 160px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    object-fit: cover;
+}

@@ -227,6 +227,7 @@ export interface Semeadura {
     motivo_encerramento: string | null;
     especies: SemeaduraEspecie[];
     total_atual: number;
+    condicao_atual: { classificacao: ClassificacaoCondicao; data: string } | null; // RF25
     criado_em: string;
     atualizado_em: string | null;
 }
@@ -322,5 +323,23 @@ export interface FotoReferencia {
     tipo: TipoFoto;
     url: string; // /uploads/<arquivo>
     nome_original: string | null;
+    criado_em: string;
+}
+
+// Condição das plantas (RF21, RF23, RF24, RF25)
+export type ClassificacaoCondicao = 'boa' | 'ruim';
+
+export const CLASSIFICACAO_LABEL: Record<ClassificacaoCondicao, string> = {
+    boa: 'Boa',
+    ruim: 'Ruim',
+};
+
+export interface Condicao {
+    id: number;
+    classificacao: ClassificacaoCondicao;
+    data: string; // YYYY-MM-DD
+    observacao: string | null;
+    foto_url: string | null;
+    responsavel: string | null;
     criado_em: string;
 }
