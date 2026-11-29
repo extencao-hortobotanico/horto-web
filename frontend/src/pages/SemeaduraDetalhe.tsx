@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBoxArchive, faRightLeft, faSliders, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import HistoricoRegistro from '../components/HistoricoRegistro';
 import ConfirmModal from '../components/ConfirmModal';
 import CondicoesSemeadura from '../components/CondicoesSemeadura';
 import { AjusteModal, EncerrarModal, MudarEstufaModal } from '../components/SemeaduraModais';
@@ -124,6 +125,7 @@ const SemeaduraDetalhe: React.FC = () => {
                 </div>
                 <div className="d-flex gap-2 flex-wrap">
                     <Link to="/semeaduras" className="btn btn-outline-secondary">Voltar</Link>
+                    <HistoricoRegistro entidade="semeadura" entidadeId={semeadura.id} />
                     <AdminOnly>
                         {ativa && (
                             <>

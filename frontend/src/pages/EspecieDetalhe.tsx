@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import HistoricoRegistro from '../components/HistoricoRegistro';
 import FotosReferencia from '../components/FotosReferencia';
 import GaleriaFotos from '../components/GaleriaFotos';
 import SemeaduraResumo from '../components/SemeaduraResumo';
@@ -109,8 +110,9 @@ const EspecieDetalhe: React.FC = () => {
                         <p className="page-subtitle nome-cientifico">{especie.nome_cientifico}</p>
                     )}
                 </div>
-                <div className="d-flex gap-2">
+                <div className="d-flex gap-2 flex-wrap">
                     <Link to="/especies" className="btn btn-outline-secondary">Voltar</Link>
+                    <HistoricoRegistro entidade="especie" entidadeId={especie.id} />
                     <AdminOnly>
                         <Link to={`/especies/${especie.id}/editar`} className="btn btn-primary">
                             <FontAwesomeIcon icon={faPen} className="me-2" />

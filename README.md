@@ -216,6 +216,15 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 
 - O termo precisa de pelo menos 2 letras. As sugestões usam `pg_trgm` (`similarity` e `word_similarity` ≥ 0,35), então "alfase" sugere "Alface" e acha a palavra dentro de nomes compostos ("Semente de alface").
 
+### Histórico de ações
+
+| Método | Rota              | Acesso        | Descrição |
+|--------|-------------------|---------------|-----------|
+| GET    | `/api/historico`  | administrador | RF70 a RF72: ações registradas (`log_acao`), da mais recente à mais antiga, 50 por página; filtros `usuario_id`, `entidade` (`estufa`, `especie`, `semeadura`, `item`, `usuario`), `entidade_id` (com `entidade`), `de`/`ate` (`YYYY-MM-DD`), `incluir_login=true` e `pagina` |
+
+- Os logins ficam de fora por padrão (são muitos e não alteram dados). O período considera os dias no fuso do banco (`America/Sao_Paulo`).
+- Somente leitura: a aplicação nunca altera nem exclui o histórico. Ao criar uma ação nova com `LogService.registrar`, acrescente o nome legível dela em `frontend/src/utils/historico.ts` (`ACAO_LABEL`).
+
 ### Inventário
 
 | Método | Rota              | Acesso        | Descrição |

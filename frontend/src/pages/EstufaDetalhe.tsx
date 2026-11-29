@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faPlus } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import HistoricoRegistro from '../components/HistoricoRegistro';
 import SemeaduraResumo from '../components/SemeaduraResumo';
 import VisualizadorFotos from '../components/VisualizadorFotos';
 import { mensagemErro } from '../services/api';
@@ -65,6 +66,7 @@ const EstufaDetalhe: React.FC = () => {
                 </div>
                 <div className="d-flex gap-2 flex-wrap">
                     <Link to="/estufas" className="btn btn-outline-secondary">Voltar</Link>
+                    <HistoricoRegistro entidade="estufa" entidadeId={estufa.id} />
                     <AdminOnly>
                         <Link to={`/semeaduras/nova?estufa_id=${estufa.id}`} className="btn btn-primary">
                             <FontAwesomeIcon icon={faPlus} className="me-2" />
