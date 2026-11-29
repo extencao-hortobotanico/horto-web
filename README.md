@@ -173,12 +173,19 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 |--------|------------------------|---------------|-----------|
 | GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras; filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id` |
 | GET    | `/api/semeaduras/:id`  | autenticado   | detalhe, com as espécies e as quantidades semeada e atual |
+| GET    | `/api/semeaduras/:id/historico` | autenticado | cadastro, ajustes, mudanças de estufa e encerramento, em ordem cronológica |
 | POST   | `/api/semeaduras`      | administrador | `{ data, estufa_id, especies: [{ especie_id, quantidade }] }`; a resposta traz `avisos` (RF17) |
+| POST   | `/api/semeaduras/:id/ajustes` | administrador | RF18: `{ semeadura_especie_id, sentido: aumento\|reducao, quantidade, motivo, observacao?, data }` |
+| POST   | `/api/semeaduras/:id/mudar-estufa` | administrador | RF19: `{ estufa_destino_id, data }`; move a semeadura inteira |
+| POST   | `/api/semeaduras/:id/encerrar` | administrador | RF20: `{ data, motivo }`; só quando não restam plantas |
 | DELETE | `/api/semeaduras/:id`  | administrador | exclui um cadastro feito por engano; com histórico, responde 409 (encerre a semeadura) |
 
 - `data`: `YYYY-MM-DD`, não pode ser futura. Quantidades: inteiros de 1 a 1.000.000; cada espécie aparece uma vez.
 - **RF17:** para cada espécie fora do período de cultivo na data, `avisos` traz uma mensagem. O cadastro nunca é bloqueado. O formulário mostra o mesmo aviso antes de salvar, com a cópia da regra em `frontend/src/utils/estacao.ts`.
 - A estufa e as espécies precisam estar ativas. Elas ficam travadas (`FOR KEY SHARE`) durante o cadastro: uma exclusão concorrente espera, e a semeadura não fica ligada a um registro desativado. Use o mesmo cuidado ao ligar registros novos a estufas ou espécies.
+- **RF18:** `motivo` entre `perda`, `entrega_prefeitura` (as duas só reduzem), `correcao_contagem` e `outro` (exige `observacao`). A quantidade atual nunca fica negativa.
+- **RF19:** o responsável é o usuário logado. A data não pode ser anterior à última mudança de estufa. **RF20:** a data não pode ser anterior ao último registro. Semeaduras encerradas não aceitam novos ajustes nem mudanças (409).
+- Ajustes, mudanças e encerramento travam a semeadura (`FOR UPDATE`), para que dois registros simultâneos não passem juntos pelas checagens de saldo e de encerramento.
 - Exclusão de estufa (RF07): recusada com semeaduras ativas; com semeaduras encerradas, a estufa é desativada. Espécie (RF15): com qualquer semeadura, é desativada.
 
 ### Inventário

@@ -27,7 +27,7 @@ export interface OpcoesData {
     permitirFutura?: boolean;
     /** Data mínima aceita (inclusive), ex.: a data da semeadura. */
     minima?: string;
-    /** Como a data mínima aparece na mensagem de erro, ex.: "a data da semeadura". */
+    /** Como a data mínima aparece na mensagem, com a preposição: "à data da semeadura", "ao último registro". */
     descricaoMinima?: string;
 }
 
@@ -54,7 +54,9 @@ export function validarData(valor: unknown, campo: string, opcoes: OpcoesData = 
     }
     if (minima && data < minima) {
         throw new AppError(
-            `O campo ${campo} não pode ser anterior a ${descricaoMinima ?? formatarData(minima)} (${formatarData(minima)})`
+            descricaoMinima
+                ? `O campo ${campo} não pode ser anterior ${descricaoMinima} (${formatarData(minima)})`
+                : `O campo ${campo} não pode ser anterior a ${formatarData(minima)}`
         );
     }
     return data;
