@@ -22,6 +22,7 @@ Closes #
 - [ ] Números validados com `validarDecimal` no backend e digitados em `<CampoDecimal>` no frontend (nada de `type="number"` ou `Number(valor)` direto)
 - [ ] Valores calculados (áreas, totais) exibidos com a mesma conta e arredondamento do banco; colunas calculadas com `CHECK` no resultado
 - [ ] Nomes únicos com índice `LOWER(...)` + erro de unicidade do banco traduzido para 409; listagens por nome com `COLLATE ordem_natural`
+- [ ] Datas `YYYY-MM-DD` tratadas como texto ou `DATE` do banco, nunca convertidas com `new Date(texto)`
 - [ ] Exclusões com verificação de vínculos dentro de `db.tx` + `FOR UPDATE`; registros com histórico são desativados, não apagados
 - [ ] Formulário de edição não aparece quando o registro não pôde ser carregado
 - [ ] Testado localmente com `docker compose -f docker-compose.dev.yml up --build`
