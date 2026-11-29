@@ -6,7 +6,7 @@ import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { itemService } from '../services/itemService';
 import {
-    CATEGORIA_ITEM_LABEL, CATEGORIAS_ITEM, CategoriaItem, LOCALIZACAO_ITEM_LABEL, LOCALIZACOES_ITEM, LocalizacaoItem
+    CATEGORIA_ITEM_LABEL, CATEGORIAS_ITEM, CategoriaItem, Item, LOCALIZACAO_ITEM_LABEL, LOCALIZACOES_ITEM, LocalizacaoItem
 } from '../types';
 import { textoParaDecimal } from '../utils/decimal';
 import { formatarQuantidade } from '../utils/formatadores';
@@ -40,7 +40,7 @@ const ItemForm: React.FC = () => {
     const navigate = useNavigate();
     const toast = useToast();
     const [form, setForm] = useState<FormState>(FORM_INICIAL);
-    const [saldo, setSaldo] = useState<number | null>(null);
+    const [original, setOriginal] = useState<Item | null>(null); // item carregado, na edição
     const [error, setError] = useState('');
     const [erroCarregamento, setErroCarregamento] = useState('');
     const [carregando, setCarregando] = useState(editando);
@@ -58,11 +58,15 @@ const ItemForm: React.FC = () => {
                     localizacao: item.localizacao,
                     quantidade_inicial: '',
                 });
-                setSaldo(item.saldo);
+                setOriginal(item);
             })
             .catch(err => setErroCarregamento(mensagemErro(err, 'Erro ao carregar item')))
             .finally(() => setCarregando(false));
     }, [editando, id]);
+
+    // Trocar a unidade não converte o saldo (10 kg → 10 g): avisa antes de salvar
+    const novaUnidade = form.unidade.trim().replace(/\s+/g, ' ');
+    const unidadeAlterada = !!original && original.saldo > 0 && novaUnidade !== '' && novaUnidade !== original.unidade;
 
     const set = <K extends keyof FormState>(campo: K) =>
         (valor: FormState[K]) => setForm(prev => ({ ...prev, [campo]: valor }));
@@ -202,6 +206,13 @@ const ItemForm: React.FC = () => {
                                     <datalist id="unidades-sugeridas">
                                         {UNIDADES_SUGERIDAS.map(u => <option key={u} value={u} />)}
                                     </datalist>
+                                    {unidadeAlterada && original && (
+                                        <Form.Text className="d-block text-warning-emphasis">
+                                            A troca de unidade não converte o saldo:
+                                            {' '}{formatarQuantidade(original.saldo)} {original.unidade} passará a
+                                            ser {formatarQuantidade(original.saldo)} {novaUnidade}.
+                                        </Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                             <Col md={6}>
@@ -209,7 +220,7 @@ const ItemForm: React.FC = () => {
                                     <div className="area-preview mb-3">
                                         <span className="area-preview-label">Saldo atual</span>
                                         <span className="area-preview-valor">
-                                            {formatarQuantidade(saldo)} {form.unidade}
+                                            {formatarQuantidade(original?.saldo)} {original?.unidade}
                                         </span>
                                     </div>
                                 ) : (
