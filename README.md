@@ -165,7 +165,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 - `estacoes`: lista com `primavera`, `verao`, `outono`, `inverno` (RF09). As 4 estações significam "ano inteiro"; lista vazia, período não informado.
 - `procedimentos`: lista ordenada de `{ tipo, descricao }`, com `tipo` entre `semeadura`, `plantio`, `rega`, `adubacao`, `poda`, `outro` (RF11).
 - Espécies desativadas (RF15) somem das listagens e das listas de escolha, mas continuam referenciadas no histórico das semeaduras.
-- Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17, RFB11).
+- Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17, RFB11). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
 
 `GET /health` verifica se a API está no ar.
 
@@ -212,6 +212,9 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 - Campos opcionais: `validarTextoOpcional(valor, 'Campo', max)` devolve `null` quando vazio (no banco, `NULL`, nunca texto vazio). Textos de várias linhas (observações, instruções): `validarTextoLongo(valor, 'Campo', { max, obrigatorio })`, que preserva as quebras de linha; exiba-os com a classe `texto-longo`.
 - Nome/identificação únicos: índice único com `LOWER(...)` (e `WHERE <prefixo>_ativo` se o registro puder ser desativado). Faça a checagem antecipada no service para a mensagem clara e traduza o erro `PG_ERRO.UNIQUE_VIOLATION` (de `src/utils/db-errors.ts`) para 409, pois duas requisições simultâneas passam pela checagem.
 - Listagens por nome: `ORDER BY <coluna> COLLATE ordem_natural` ("Estufa 2" antes de "Estufa 10"). A collation é criada na V2.
+
+**Datas**
+- Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Trabalhe com o texto ou com uma coluna `DATE` do banco (o `pg` já a devolve como meia-noite local). Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
 
 **Exclusão de registros com histórico**
 - Verificação + exclusão rodam numa única transação (`db.tx`), com a linha travada (`SELECT ... FOR UPDATE`). Sem isso, um registro vinculado criado entre a verificação e o `DELETE` escapa da regra.
