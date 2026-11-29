@@ -14,6 +14,10 @@ const CAMPOS = `
     c.cond_data::text                           AS data,
     c.cond_observacao                           AS observacao,
     CASE WHEN c.cond_foto IS NULL THEN NULL ELSE '/uploads/' || c.cond_foto END AS foto_url,
+    -- RF49: miniatura; fotos de antes da issue 27 (jpg/png) não têm e usam a própria foto
+    CASE WHEN c.cond_foto IS NULL THEN NULL
+         WHEN c.cond_foto LIKE '%.webp' THEN '/uploads/' || replace(c.cond_foto, '.webp', '_mini.webp')
+         ELSE '/uploads/' || c.cond_foto END AS foto_url_miniatura,
     u.usua_nome                                 AS responsavel,
     c.cond_criado_em                            AS criado_em`;
 

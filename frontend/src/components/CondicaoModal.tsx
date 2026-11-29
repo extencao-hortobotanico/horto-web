@@ -5,7 +5,7 @@ import { mensagemErro } from '../services/api';
 import { semeaduraService } from '../services/semeaduraService';
 import { ClassificacaoCondicao, Semeadura } from '../types';
 import { hoje } from '../utils/data';
-import { ACCEPT_IMAGEM, TAMANHO_MAXIMO_MB, validarImagem } from '../utils/imagem';
+import SeletorFoto from './SeletorFoto';
 
 const OBSERVACAO_MAX = 1000; // mesmo limite da API
 
@@ -47,17 +47,8 @@ const CondicaoModal: React.FC<Props> = ({ show, semeadura, onFechar, onConcluido
         return () => URL.revokeObjectURL(url);
     }, [foto]);
 
-    const escolherFoto = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const arquivo = e.target.files?.[0] ?? null;
-        if (arquivo) {
-            const problema = validarImagem(arquivo);
-            if (problema) {
-                setError(problema);
-                e.target.value = '';
-                setFoto(null);
-                return;
-            }
-        }
+    /** A foto chega já preparada pelo SeletorFoto (reduzida no navegador, RF47). */
+    const escolherFoto = (arquivo: File) => {
         setError('');
         setFoto(arquivo);
     };
@@ -110,11 +101,18 @@ const CondicaoModal: React.FC<Props> = ({ show, semeadura, onFechar, onConcluido
                                       onChange={e => setObservacao(e.target.value)}
                                       placeholder="ex.: folhas amareladas, presença de pulgões" />
                     </Form.Group>
-                    <Form.Group controlId="cond_foto">
-                        <Form.Label>Foto</Form.Label>
-                        <Form.Control type="file" accept={ACCEPT_IMAGEM} onChange={escolherFoto} />
-                        <Form.Text muted>Opcional. JPG, PNG ou WEBP, até {TAMANHO_MAXIMO_MB} MB.</Form.Text>
-                        {previa && <img src={previa} alt="Prévia da foto" className="condicao-previa mt-2" />}
+                    <Form.Group>
+                        <Form.Label>Foto <span className="text-muted small">(opcional)</span></Form.Label>
+                        {previa ? (
+                            <div>
+                                <img src={previa} alt="Prévia da foto" className="condicao-previa d-block mb-2" />
+                                <Button size="sm" variant="outline-danger" onClick={() => setFoto(null)} disabled={salvando}>
+                                    Remover foto
+                                </Button>
+                            </div>
+                        ) : (
+                            <SeletorFoto onSelecionar={escolherFoto} onErro={setError} disabled={salvando} />
+                        )}
                     </Form.Group>
                 </Modal.Body>
                 <Modal.Footer>

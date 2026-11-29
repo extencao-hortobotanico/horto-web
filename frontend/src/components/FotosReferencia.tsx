@@ -1,14 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Col, Row, Spinner } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCircleCheck, faCircleXmark, faTrash, faUpload } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck, faCircleXmark, faTrash } from '@fortawesome/free-solid-svg-icons';
 import ConfirmModal from './ConfirmModal';
+import SeletorFoto from './SeletorFoto';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { especieService } from '../services/especieService';
 import { FotoReferencia, TIPO_FOTO_LABEL, TipoFoto } from '../types';
-import { ACCEPT_IMAGEM, TAMANHO_MAXIMO_MB, validarImagem } from '../utils/imagem';
 
 interface Props {
     especieId: number;
@@ -20,7 +20,7 @@ interface Props {
 
 /**
  * RF22: fotos de referência "boa" e "ruim" de uma espécie, lado a lado para comparação visual.
- * O administrador envia (RF43: JPG, PNG ou WEBP de até 5 MB) e exclui as fotos.
+ * O administrador envia (pela galeria ou, no celular, pela câmera: RF47, RF48) e exclui as fotos.
  */
 const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhuma foto de referência.' }) => {
     const { isAdmin } = useAuth();
@@ -32,8 +32,6 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
     const [enviando, setEnviando] = useState<TipoFoto | null>(null);
     const [alvoExclusao, setAlvoExclusao] = useState<FotoReferencia | null>(null);
     const [excluindo, setExcluindo] = useState(false);
-    const entrada = useRef<HTMLInputElement>(null);
-    const tipoEnvio = useRef<TipoFoto>('boa');
 
     const carregar = useCallback(async () => {
         try {
@@ -52,22 +50,8 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
         carregar();
     }, [carregar]);
 
-    const escolher = (tipo: TipoFoto) => {
-        tipoEnvio.current = tipo;
-        entrada.current?.click();
-    };
-
-    const enviar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const arquivo = e.target.files?.[0];
-        e.target.value = ''; // permite escolher o mesmo arquivo de novo
-        if (!arquivo) return;
-
-        const problema = validarImagem(arquivo);
-        if (problema) {
-            toast.erro(problema);
-            return;
-        }
-        const tipo = tipoEnvio.current;
+    /** Envia a foto já preparada pelo SeletorFoto (reduzida no navegador). */
+    const enviar = async (tipo: TipoFoto, arquivo: File) => {
         setEnviando(tipo);
         try {
             const response = await especieService.adicionarFoto(especieId, tipo, arquivo);
@@ -101,9 +85,6 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
 
     return (
         <>
-            {podeEditar && (
-                <input ref={entrada} type="file" accept={ACCEPT_IMAGEM} className="d-none" onChange={enviar} />
-            )}
             <Row className="g-3">
                 {(['boa', 'ruim'] as TipoFoto[]).map(tipo => {
                     const lista = fotos.filter(f => f.tipo === tipo);
@@ -117,7 +98,7 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
                                 {lista.map(f => (
                                     <div key={f.id} className="foto-miniatura">
                                         <a href={f.url} target="_blank" rel="noreferrer" title={f.nome_original ?? 'Abrir foto'}>
-                                            <img src={f.url} alt={`${TIPO_FOTO_LABEL[tipo]}${f.nome_original ? `: ${f.nome_original}` : ''}`} loading="lazy" />
+                                            <img src={f.url_miniatura} alt={`${TIPO_FOTO_LABEL[tipo]}${f.nome_original ? `: ${f.nome_original}` : ''}`} loading="lazy" />
                                         </a>
                                         {podeEditar && (
                                             <Button size="sm" variant="light" className="foto-excluir" title="Excluir foto"
@@ -130,20 +111,19 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
                                 {lista.length === 0 && <p className="text-muted small mb-0">Nenhuma foto.</p>}
                             </div>
                             {podeEditar && (
-                                <Button size="sm" variant="outline-secondary" className="mt-2" disabled={enviando !== null}
-                                        onClick={() => escolher(tipo)}>
-                                    {enviando === tipo
-                                        ? <><Spinner animation="border" size="sm" className="me-2" />Enviando...</>
-                                        : <><FontAwesomeIcon icon={faUpload} className="me-2" />Adicionar foto</>}
-                                </Button>
+                                <div className="mt-2">
+                                    {enviando === tipo ? (
+                                        <span className="small text-muted"><Spinner animation="border" size="sm" className="me-2" />Enviando...</span>
+                                    ) : (
+                                        <SeletorFoto rotulo="Adicionar foto" size="sm" disabled={enviando !== null}
+                                                     onSelecionar={arquivo => enviar(tipo, arquivo)} onErro={toast.erro} />
+                                    )}
+                                </div>
                             )}
                         </Col>
                     );
                 })}
             </Row>
-            {podeEditar && (
-                <p className="text-muted small mt-2 mb-0">JPG, PNG ou WEBP, até {TAMANHO_MAXIMO_MB} MB.</p>
-            )}
 
             <ConfirmModal
                 show={!!alvoExclusao}

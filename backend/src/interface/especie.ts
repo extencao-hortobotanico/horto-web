@@ -56,6 +56,7 @@ export interface FotoReferencia {
     id: number;
     tipo: TipoFoto;
     url: string;                 // /uploads/<arquivo>
+    url_miniatura: string;       // RF49: versão reduzida para listas e prévias
     nome_original: string | null;
     criado_em: Date;
 }
