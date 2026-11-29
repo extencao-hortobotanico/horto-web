@@ -4,6 +4,8 @@ Sistema web para gestão digital de Hortos Botânicos, desenvolvido como projeto
 
 Os requisitos funcionais do sistema web, extraídos do documento do projeto de extensão, estão organizados nas [issues do repositório](https://github.com/extencao-hortobotanico/horto-web/issues).
 
+O bot de WhatsApp previsto no documento não será desenvolvido: as consultas dele passaram para o sistema web. O que muda no documento (requisitos alterados, removidos e os novos RF47 a RF72) está em [docs/revisao-requisitos.md](docs/revisao-requisitos.md).
+
 ## Stack
 
 | Camada    | Tecnologias |
