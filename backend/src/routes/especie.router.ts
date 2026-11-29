@@ -16,6 +16,10 @@ router.get('/:id', authMiddleware.authenticate, authMiddleware.authorizeAll, asy
     await especieController.buscar(req, res);
 });
 
+router.get('/:id/estufas', authMiddleware.authenticate, authMiddleware.authorizeAll, async (req: Request, res: Response) => {
+    await especieController.estufas(req, res);
+});
+
 router.get('/:id/fotos', authMiddleware.authenticate, authMiddleware.authorizeAll, async (req: Request, res: Response) => {
     await especieController.listarFotos(req, res);
 });

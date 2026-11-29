@@ -15,9 +15,10 @@ export class EspecieController {
         this.logService = new LogService();
     }
 
-    public async listar(_req: Request, res: Response): Promise<void> {
+    /** RF12: ?busca=&estacao=primavera|verao|outono|inverno|agora */
+    public async listar(req: Request, res: Response): Promise<void> {
         try {
-            const especies = await this.especieService.listar();
+            const especies = await this.especieService.listar(this.especieService.validarFiltro(req.query));
             res.status(200).json({ success: true, data: especies, message: 'Espécies encontradas com sucesso' });
         } catch (error) {
             responderErro(res, error, 'Erro ao buscar espécies');
@@ -82,6 +83,21 @@ export class EspecieController {
             res.status(200).json({ success: true, data: especie, message: 'Espécie atualizada com sucesso' });
         } catch (error) {
             responderErro(res, error, 'Erro ao atualizar espécie');
+        }
+    }
+
+    /** RF13 */
+    public async estufas(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const estufas = await this.especieService.estufas(id);
+            if (!estufas) {
+                res.status(404).json({ success: false, message: 'Espécie não encontrada' });
+                return;
+            }
+            res.status(200).json({ success: true, data: estufas, message: 'Estufas encontradas com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao buscar as estufas da espécie');
         }
     }
 

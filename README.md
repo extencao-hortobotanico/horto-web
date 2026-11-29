@@ -157,8 +157,9 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 
 | Método | Rota                 | Acesso        | Descrição |
 |--------|----------------------|---------------|-----------|
-| GET    | `/api/especies`      | autenticado   | lista as espécies ativas (com o período de cultivo) |
+| GET    | `/api/especies`      | autenticado   | RF12: espécies ativas (com o período de cultivo); filtros `?busca=` (nome popular ou científico) e `estacao=primavera\|verao\|outono\|inverno\|agora` |
 | GET    | `/api/especies/:id`  | autenticado   | detalhe, com os procedimentos de cultivo |
+| GET    | `/api/especies/:id/estufas` | autenticado | RF13: estufas com plantas da espécie nas semeaduras ativas (`total`, `semeaduras`) |
 | POST   | `/api/especies`      | administrador | `{ nome_popular, nome_cientifico?, familia?, observacoes?, estacoes?, procedimentos? }` |
 | PUT    | `/api/especies/:id`  | administrador | mesmos campos; estações e procedimentos são substituídos pelas listas enviadas |
 | DELETE | `/api/especies/:id`  | administrador | exclui; se houver semeaduras registradas, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
@@ -169,6 +170,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 - `estacoes`: lista com `primavera`, `verao`, `outono`, `inverno` (RF09). As 4 estações significam "ano inteiro"; lista vazia, período não informado.
 - `procedimentos`: lista ordenada de `{ tipo, descricao }`, com `tipo` entre `semeadura`, `plantio`, `rega`, `adubacao`, `poda`, `outro` (RF11).
 - Espécies desativadas (RF15) somem das listagens e das listas de escolha, mas continuam referenciadas no histórico das semeaduras.
+- **RF10:** a página da espécie avisa quando hoje está fora do período de cultivo, e a lista mostra um ícone. `estacao=agora` filtra as espécies cultiváveis na estação de hoje. Espécies sem período informado não geram aviso e não entram no filtro por estação.
 - Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
 
 ### Semeaduras

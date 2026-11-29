@@ -1,39 +1,68 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Spinner, Table } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Alert, Button, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faPen, faPlus, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
-import { especieService } from '../services/especieService';
-import { Especie } from '../types';
+import { especieService, FiltroEspecies } from '../services/especieService';
+import { ESTACAO_LABEL, ESTACOES, Especie } from '../types';
+import { hoje } from '../utils/data';
+import { dentroDoPeriodo, estacaoDaData, nomeEstacao } from '../utils/estacao';
 import { formatarPeriodo } from '../utils/formatadores';
 
-/** Lista de espécies (todos os usuários) com edição e exclusão para o administrador (RF14, RF15). */
+/**
+ * RF12: espécies (todos os usuários), com busca por nome e filtro por período de cultivo;
+ * edição e exclusão para o administrador (RF14, RF15).
+ */
 const Especies: React.FC = () => {
     const { isAdmin } = useAuth();
     const toast = useToast();
+    // Filtros na URL: o "voltar" do navegador mantém a seleção
+    const [params, setParams] = useSearchParams();
+    const estacao = (params.get('estacao') ?? '') as FiltroEspecies['estacao'] | '';
+    const buscaUrl = params.get('busca') ?? '';
+    const [busca, setBusca] = useState(buscaUrl);
+    const estacaoHoje = estacaoDaData(hoje());
     const [especies, setEspecies] = useState<Especie[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [alvoExclusao, setAlvoExclusao] = useState<Especie | null>(null);
     const [excluindo, setExcluindo] = useState(false);
 
+    const alterarFiltro = useCallback((nome: string, valor: string) =>
+        setParams(atual => {
+            const novo = new URLSearchParams(atual);
+            if (valor) novo.set(nome, valor); else novo.delete(nome);
+            return novo;
+        }, { replace: true }), [setParams]);
+
+    // Busca por nome: espera a pessoa parar de digitar antes de consultar a API
+    useEffect(() => {
+        const timer = setTimeout(() => alterarFiltro('busca', busca.trim()), 350);
+        return () => clearTimeout(timer);
+    }, [busca, alterarFiltro]);
+
+    const filtrando = !!(buscaUrl || estacao);
+
     const carregar = useCallback(async () => {
         setLoading(true);
         setError('');
         try {
-            const response = await especieService.listar();
+            const filtro: FiltroEspecies = {};
+            if (buscaUrl) filtro.busca = buscaUrl;
+            if (estacao) filtro.estacao = estacao;
+            const response = await especieService.listar(filtro);
             setEspecies(response.data.data ?? []);
         } catch (err) {
             setError(mensagemErro(err, 'Erro ao buscar espécies'));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [buscaUrl, estacao]);
 
     useEffect(() => {
         carregar();
@@ -73,6 +102,26 @@ const Especies: React.FC = () => {
                 </AdminOnly>
             </div>
 
+            <Row className="g-2 mb-3">
+                <Col xs={12} md={6}>
+                    <Form.Control
+                        type="search"
+                        placeholder="Buscar por nome popular ou científico..."
+                        aria-label="Buscar espécie por nome"
+                        value={busca}
+                        onChange={e => setBusca(e.target.value)}
+                    />
+                </Col>
+                <Col xs={12} md={4}>
+                    <Form.Select aria-label="Filtrar por período de cultivo" value={estacao}
+                                 onChange={e => alterarFiltro('estacao', e.target.value)}>
+                        <option value="">Qualquer período</option>
+                        <option value="agora">Cultiváveis agora ({nomeEstacao(estacaoHoje)})</option>
+                        {ESTACOES.map(s => <option key={s} value={s}>{ESTACAO_LABEL[s]}</option>)}
+                    </Form.Select>
+                </Col>
+            </Row>
+
             {error && <Alert variant="danger">{error}</Alert>}
 
             {loading ? (
@@ -92,7 +141,7 @@ const Especies: React.FC = () => {
                             {especies.length === 0 && (
                                 <tr>
                                     <td colSpan={colunas} className="text-center text-muted py-4">
-                                        Nenhuma espécie cadastrada.
+                                        {filtrando ? 'Nenhuma espécie encontrada com estes filtros.' : 'Nenhuma espécie cadastrada.'}
                                     </td>
                                 </tr>
                             )}
@@ -105,7 +154,14 @@ const Especies: React.FC = () => {
                                         )}
                                     </td>
                                     <td>{e.familia ?? '—'}</td>
-                                    <td>{formatarPeriodo(e.estacoes)}</td>
+                                    <td>
+                                        {formatarPeriodo(e.estacoes)}
+                                        {/* RF10: aviso discreto quando hoje está fora do período */}
+                                        {!dentroDoPeriodo(e, hoje()) && (
+                                            <FontAwesomeIcon icon={faTriangleExclamation} className="text-warning ms-2"
+                                                             title={`Fora do período de cultivo agora (${nomeEstacao(estacaoHoje)})`} />
+                                        )}
+                                    </td>
                                     <AdminOnly>
                                         <td className="text-end text-nowrap">
                                             <Link
