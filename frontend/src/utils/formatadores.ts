@@ -22,3 +22,9 @@ export function formatarPeriodo(estacoes: Estacao[]): string {
     const texto = nomes.join(', ');
     return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+/** Quantidade de inventário com até 3 casas, sem zeros à direita: 12.5 → "12,5"; 3 → "3". */
+export function formatarQuantidade(valor: number | null | undefined): string {
+    if (valor === null || valor === undefined || !Number.isFinite(valor)) return '—';
+    return valor.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}

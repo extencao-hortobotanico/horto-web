@@ -111,3 +111,51 @@ export interface EspecieInput {
     estacoes: Estacao[];
     procedimentos: { tipo: TipoProcedimento; descricao: string }[];
 }
+
+// Inventário (RF26, RF27)
+export type CategoriaItem = 'semente' | 'adubo' | 'ferramenta' | 'equipamento' | 'outro';
+
+export const CATEGORIAS_ITEM: CategoriaItem[] = ['semente', 'adubo', 'ferramenta', 'equipamento', 'outro'];
+
+export const CATEGORIA_ITEM_LABEL: Record<CategoriaItem, string> = {
+    semente: 'Semente',
+    adubo: 'Adubo',
+    ferramenta: 'Ferramenta',
+    equipamento: 'Equipamento',
+    outro: 'Outro',
+};
+
+/** Localização geral do item (RF27); não tem relação com as estufas. */
+export type LocalizacaoItem = 'deposito' | 'galpao' | 'area_livre';
+
+export const LOCALIZACOES_ITEM: LocalizacaoItem[] = ['deposito', 'galpao', 'area_livre'];
+
+export const LOCALIZACAO_ITEM_LABEL: Record<LocalizacaoItem, string> = {
+    deposito: 'Depósito',
+    galpao: 'Galpão',
+    area_livre: 'Área livre',
+};
+
+export interface Item {
+    id: number;
+    nome: string;
+    categoria: CategoriaItem;
+    unidade: string;
+    localizacao: LocalizacaoItem;
+    saldo: number; // calculado pela API a partir das movimentações (RF29)
+    ativo: boolean;
+    criado_em: string;
+    atualizado_em: string | null;
+}
+
+export interface ItemInput {
+    nome: string;
+    categoria: CategoriaItem;
+    unidade: string;
+    localizacao: LocalizacaoItem;
+}
+
+/** Cadastro: a quantidade inicial vira a primeira movimentação do item (RF26). */
+export interface ItemCadastroInput extends ItemInput {
+    quantidade_inicial: number;
+}

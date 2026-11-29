@@ -167,6 +167,21 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 - Espécies desativadas (RF15) somem das listagens e das listas de escolha, mas continuam referenciadas no histórico das semeaduras.
 - Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17, RFB11). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
 
+### Inventário
+
+| Método | Rota              | Acesso        | Descrição |
+|--------|-------------------|---------------|-----------|
+| GET    | `/api/itens`      | autenticado   | lista os itens ativos, com o saldo atual |
+| GET    | `/api/itens/:id`  | autenticado   | detalhe do item, com o saldo atual |
+| POST   | `/api/itens`      | administrador | `{ nome, categoria, unidade, localizacao, quantidade_inicial }` |
+| PUT    | `/api/itens/:id`  | administrador | `{ nome, categoria, unidade, localizacao }` (o saldo não é editável) |
+| DELETE | `/api/itens/:id`  | administrador | exclui; se houver movimentações além do saldo inicial, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
+
+- `categoria`: `semente`, `adubo`, `ferramenta`, `equipamento` ou `outro` (RF26). `localizacao`: `deposito`, `galpao` ou `area_livre` (RF27), sem relação com as estufas.
+- `quantidade_inicial`: decimal com até 3 casas, maior ou igual a zero. Não é guardada no item: vira a primeira movimentação (`entrada` com `moin_inicial = true`, motivo "Saldo inicial"). Zero não gera movimentação.
+- O saldo (RF29) vem sempre da view `vw_item_saldo`, que soma as movimentações de `moin_movimentacao_inventario`. Entradas somam, saídas subtraem, ajustes somam com sinal e transferências não alteram o saldo.
+- Os métodos de `ItemService` (`criar`, `atualizar`, `excluir`) aceitam uma transação já aberta, para a aprovação de solicitações do bot (#11).
+
 `GET /health` verifica se a API está no ar.
 
 ### Perfis de acesso
