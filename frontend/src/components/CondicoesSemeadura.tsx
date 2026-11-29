@@ -119,7 +119,7 @@ const CondicoesSemeadura: React.FC<Props> = ({ semeadura, onAlterado }) => {
                                     {c.observacao && <div className="texto-longo small mt-1">{c.observacao}</div>}
                                     {c.foto_url && (
                                         <a href={c.foto_url} target="_blank" rel="noreferrer" className="d-inline-block mt-2">
-                                            <img src={c.foto_url} alt={`Foto de ${formatarData(c.data)}`} className="condicao-foto" loading="lazy" />
+                                            <img src={c.foto_url_miniatura ?? c.foto_url} alt={`Foto de ${formatarData(c.data)}`} className="condicao-foto" loading="lazy" />
                                         </a>
                                     )}
                                 </li>

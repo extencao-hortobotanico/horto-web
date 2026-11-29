@@ -10,6 +10,9 @@ const CAMPOS = `
     fore_id                       AS id,
     fore_tipo                     AS tipo,
     '/uploads/' || fore_arquivo   AS url,
+    -- RF49: miniatura; fotos de antes da issue 27 (jpg/png) não têm e usam a própria foto
+    '/uploads/' || CASE WHEN fore_arquivo LIKE '%.webp' THEN replace(fore_arquivo, '.webp', '_mini.webp')
+                        ELSE fore_arquivo END AS url_miniatura,
     fore_nome_original            AS nome_original,
     fore_criado_em                AS criado_em`;
 

@@ -94,6 +94,7 @@ export interface Condicao {
     data: string;               // YYYY-MM-DD (data da observação)
     observacao: string | null;
     foto_url: string | null;    // RF23: /uploads/<arquivo>
+    foto_url_miniatura: string | null; // RF49
     responsavel: string | null;
     criado_em: Date;
 }

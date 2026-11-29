@@ -163,7 +163,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 | POST   | `/api/especies`      | administrador | `{ nome_popular, nome_cientifico?, familia?, observacoes?, estacoes?, procedimentos? }` |
 | PUT    | `/api/especies/:id`  | administrador | mesmos campos; estações e procedimentos são substituídos pelas listas enviadas |
 | DELETE | `/api/especies/:id`  | administrador | exclui; se houver semeaduras registradas, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
-| GET    | `/api/especies/:id/fotos` | autenticado | RF22: fotos de referência (`tipo`: `boa` \| `ruim`, `url`) |
+| GET    | `/api/especies/:id/fotos` | autenticado | RF22: fotos de referência (`tipo`: `boa` \| `ruim`, `url`, `url_miniatura`) |
 | POST   | `/api/especies/:id/fotos` | administrador | RF22/RF43: `multipart/form-data` com `tipo` e o arquivo em `foto` (até 10 por tipo) |
 | DELETE | `/api/especies/:id/fotos/:fotoId` | administrador | exclui a foto e o arquivo |
 
@@ -184,7 +184,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 | POST   | `/api/semeaduras/:id/ajustes` | administrador | RF18: `{ semeadura_especie_id, sentido: aumento\|reducao, quantidade, motivo, observacao?, data }` |
 | POST   | `/api/semeaduras/:id/mudar-estufa` | administrador | RF19: `{ estufa_destino_id, data }`; move a semeadura inteira |
 | POST   | `/api/semeaduras/:id/encerrar` | administrador | RF20: `{ data, motivo }`; só quando não restam plantas |
-| GET    | `/api/semeaduras/:id/condicoes` | autenticado | RF24: histórico de condição em ordem cronológica, com `foto_url` |
+| GET    | `/api/semeaduras/:id/condicoes` | autenticado | RF24: histórico de condição em ordem cronológica, com `foto_url` e `foto_url_miniatura` |
 | POST   | `/api/semeaduras/:id/condicoes` | administrador | RF21/RF23: `multipart/form-data` com `classificacao` (`boa`\|`ruim`), `data`, `observacao?` e a foto opcional em `foto` |
 | DELETE | `/api/semeaduras/:id/condicoes/:condicaoId` | administrador | exclui um registro feito por engano (e a foto) |
 | DELETE | `/api/semeaduras/:id`  | administrador | exclui um cadastro feito por engano; com histórico, responde 409 (encerre a semeadura) |
@@ -270,10 +270,10 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 - Para o **dia de um timestamp** (ex.: `criado_em`), use `diaLocal(timestamp)` de `frontend/src/utils/data.ts`. Não use `.slice(0, 10)`: ele dá o dia em UTC, que depois das 21h de Brasília já é o dia seguinte.
 
 **Imagens (uploads)**
-- Use o middleware `uploadImagem('campo', obrigatorio)` de `src/middleware/upload.middleware.ts`, **depois** de `authenticate`/`authorizeAdmin`. Ele aceita JPG, PNG e WEBP de até 5 MB (RF43), confere a assinatura do arquivo (o tipo enviado pelo navegador pode ser falso) e grava em `uploads/` com nome UUID. As imagens ficam em `/uploads/<arquivo>`: proxy no Vite e no Nginx (`location ^~ /uploads/`, com `client_max_body_size`) e volume `uploads` no `docker-compose.yml`.
-- Grave no banco só o nome do arquivo (com `CHECK` do formato UUID) e devolva a URL `'/uploads/' || <coluna>`.
+- Use o middleware `uploadImagem('campo', obrigatorio)` de `src/middleware/upload.middleware.ts`, **depois** de `authenticate`/`authorizeAdmin`. Ele aceita JPG, PNG e WEBP de até 5 MB (RF43), confere a assinatura do arquivo (o tipo enviado pelo navegador pode ser falso) e, com o `sharp`, grava a foto em WEBP (até 1600 px) e a miniatura `<uuid>_mini.webp` (até 400 px), com a orientação corrigida e **sem os metadados do aparelho** (EXIF, inclusive GPS — RF50). Em `req.file.filename` fica o nome da foto gravada. As imagens ficam em `/uploads/<arquivo>`: proxy no Vite e no Nginx (`location ^~ /uploads/`, com `client_max_body_size`) e volume `uploads` no `docker-compose.yml`.
+- Grave no banco só o nome do arquivo (com `CHECK` do formato UUID) e devolva a URL `'/uploads/' || <coluna>` e a da miniatura (nas listas e prévias, use sempre a miniatura). Fotos de antes da issue 27 (jpg/png) não têm miniatura: a API devolve a própria foto.
 - Se a operação falhar depois do upload, apague o arquivo com `removerUpload(req.file?.filename)` no `catch` do controller. Ao excluir o registro, apague o arquivo **depois** do commit.
-- No frontend, valide antes de enviar com `validarImagem(arquivo)` (`src/utils/imagem.ts`) e envie com `FormData`.
+- No frontend, use o `<SeletorFoto>` (`src/components/SeletorFoto.tsx`): ele oferece galeria e, no celular, câmera (RF48), e entrega a foto já reduzida no navegador por `prepararImagem()` (`src/utils/imagem.ts`), porque fotos de celular passam de 5 MB (RF47). Envie com `FormData`.
 
 **Exclusão de registros com histórico**
 - Verificação + exclusão rodam numa única transação (`db.tx`), com a linha travada (`SELECT ... FOR UPDATE`). Sem isso, um registro vinculado criado entre a verificação e o `DELETE` escapa da regra.

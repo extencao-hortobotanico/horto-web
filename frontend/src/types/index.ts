@@ -324,6 +324,7 @@ export interface FotoReferencia {
     id: number;
     tipo: TipoFoto;
     url: string; // /uploads/<arquivo>
+    url_miniatura: string; // RF49: versão reduzida (fotos antigas: a própria foto)
     nome_original: string | null;
     criado_em: string;
 }
@@ -342,6 +343,7 @@ export interface Condicao {
     data: string; // YYYY-MM-DD
     observacao: string | null;
     foto_url: string | null;
+    foto_url_miniatura: string | null; // RF49
     responsavel: string | null;
     criado_em: string;
 }
