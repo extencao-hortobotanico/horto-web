@@ -257,6 +257,7 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 
 **Datas**
 - Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Valide com `validarData(valor, 'Campo', { permitirFutura, minima })` de `src/utils/data.ts`, que devolve o texto pronto para gravar, e use `hoje()` para a data atual. Nas consultas, selecione as colunas `DATE` como texto (`<coluna>::text AS data`): assim a API sempre responde `YYYY-MM-DD`, e o frontend formata com `formatarData()`. Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
+- Para o **dia de um timestamp** (ex.: `criado_em`), use `diaLocal(timestamp)` de `frontend/src/utils/data.ts`. Não use `.slice(0, 10)`: ele dá o dia em UTC, que depois das 21h de Brasília já é o dia seguinte.
 
 **Exclusão de registros com histórico**
 - Verificação + exclusão rodam numa única transação (`db.tx`), com a linha travada (`SELECT ... FOR UPDATE`). Sem isso, um registro vinculado criado entre a verificação e o `DELETE` escapa da regra.
