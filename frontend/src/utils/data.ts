@@ -17,3 +17,12 @@ export function hoje(): string {
 export function diaLocal(timestamp: string): string {
     return paraTexto(new Date(timestamp));
 }
+
+/** Dias entre uma data `YYYY-MM-DD` e hoje (contas em UTC, sem efeito de fuso nem horário de verão). */
+export function diasDesde(data: string): number {
+    const utc = (texto: string) => {
+        const [ano, mes, dia] = texto.split('-').map(n => parseInt(n, 10));
+        return Date.UTC(ano, mes - 1, dia);
+    };
+    return Math.round((utc(hoje()) - utc(data)) / 86400000);
+}

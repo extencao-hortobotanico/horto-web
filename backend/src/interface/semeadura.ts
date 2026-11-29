@@ -46,6 +46,8 @@ export interface FiltroSemeaduras {
     especieId?: number;
     /** RF25: condição mais recente; 'sem_registro' = nenhuma condição registrada. */
     condicao?: ClassificacaoCondicao | 'sem_registro';
+    /** RF60: sem registro de condição há N dias ou mais (sem nenhum, conta desde a data da semeadura). */
+    semAcompanhamentoDias?: number;
 }
 
 /** RF18: motivos de ajuste. Perda e entrega só reduzem; correção e "outro" aumentam ou reduzem. */

@@ -46,6 +46,7 @@ export interface Estufa {
     area: number;        // m², calculada pela API
     total_plantas: number;     // RF03: soma das semeaduras ativas
     semeaduras_ativas: number;
+    semeaduras_ruins: number;  // RF62: ativas com a condição mais recente ruim
     ativo: boolean;
     criado_em: string;
     atualizado_em: string | null;
@@ -376,4 +377,19 @@ export interface FotoCondicaoEspecie {
     responsavel: string | null;
     url: string;
     url_miniatura: string;
+}
+
+// Painel inicial (RF59 a RF63)
+export interface BlocoPainel<T> {
+    total: number;
+    itens: T[]; // os primeiros; o total leva ao "Ver todos"
+}
+
+export interface Painel {
+    estacao_atual: Estacao;
+    semeaduras_ruins: BlocoPainel<Semeadura>;
+    sem_acompanhamento: BlocoPainel<Semeadura> & { dias: number };
+    cultivaveis: BlocoPainel<Especie>;
+    estufas: Estufa[];
+    itens_zerados: BlocoPainel<Item>;
 }

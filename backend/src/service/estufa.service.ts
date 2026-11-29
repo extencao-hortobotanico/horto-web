@@ -20,6 +20,9 @@ const CAMPOS = `
      WHERE s.seme_estu_id = estu_id AND s.seme_status = 'ativa')::int AS total_plantas,
     (SELECT COUNT(*) FROM seme_semeadura s
      WHERE s.seme_estu_id = estu_id AND s.seme_status = 'ativa')::int AS semeaduras_ativas,
+    -- RF62: semeaduras ativas cuja condição mais recente é ruim
+    (SELECT COUNT(*) FROM seme_semeadura s JOIN vw_semeadura_condicao_atual c ON c.seme_id = s.seme_id
+     WHERE s.seme_estu_id = estu_id AND s.seme_status = 'ativa' AND c.classificacao = 'ruim')::int AS semeaduras_ruins,
     estu_ativo                 AS ativo,
     estu_criado_em             AS criado_em,
     estu_atualizado_em         AS atualizado_em`;

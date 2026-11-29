@@ -178,7 +178,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 
 | Método | Rota                   | Acesso        | Descrição |
 |--------|------------------------|---------------|-----------|
-| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras, com a condição atual (RF25) e a `ultima_foto` de condição (RF64, RF66); filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id`, `condicao=boa\|ruim\|sem_registro` |
+| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras, com a condição atual (RF25) e a `ultima_foto` de condição (RF64, RF66); filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id`, `condicao=boa\|ruim\|sem_registro`, `sem_acompanhamento=<dias>` (RF60) |
 | GET    | `/api/semeaduras/:id`  | autenticado   | detalhe, com as espécies e as quantidades semeada e atual |
 | GET    | `/api/semeaduras/:id/historico` | autenticado | cadastro, ajustes, mudanças de estufa e encerramento, em ordem cronológica |
 | POST   | `/api/semeaduras`      | administrador | `{ data, estufa_id, especies: [{ especie_id, quantidade }] }`; a resposta traz `avisos` (RF17) |
@@ -199,11 +199,20 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 - **Condição (RF21 a RF25):** ligada à semeadura, então acompanha as mudanças de estufa (RF19). A condição atual é a de data mais recente (view `vw_semeadura_condicao_atual`). Semeaduras encerradas não recebem nem perdem registros (409).
 - Exclusão de estufa (RF07): recusada com semeaduras ativas; com semeaduras encerradas, a estufa é desativada. Espécie (RF15): com qualquer semeadura, é desativada.
 
+### Painel
+
+| Método | Rota          | Acesso      | Descrição |
+|--------|---------------|-------------|-----------|
+| GET    | `/api/painel` | autenticado | página inicial: `semeaduras_ruins` (RF59), `sem_acompanhamento` (RF60, com `dias`), `cultivaveis` na `estacao_atual` (RF61), `estufas` com `semeaduras_ruins` (RF62) e `itens_zerados` (RF63) |
+
+- As listas vêm em blocos `{ total, itens }` (no máximo 8 itens; 24 nas cultiváveis), e o total alimenta o "Ver todos", que abre a lista filtrada.
+- RF60: semeaduras ativas sem registro de condição há `DIAS_SEM_ACOMPANHAMENTO` (15) dias ou mais, contando do último registro ou, sem nenhum, da data da semeadura; as mais antigas vêm primeiro. A constante fica em `service/painel.service.ts`.
+
 ### Inventário
 
 | Método | Rota              | Acesso        | Descrição |
 |--------|-------------------|---------------|-----------|
-| GET    | `/api/itens`      | autenticado   | RF30: itens ativos com o saldo atual; filtros `?busca=` (nome), `categoria`, `localizacao` |
+| GET    | `/api/itens`      | autenticado   | RF30: itens ativos com o saldo atual; filtros `?busca=` (nome), `categoria`, `localizacao`, `saldo=zerado` (RF63) |
 | GET    | `/api/itens/:id`  | autenticado   | detalhe do item, com o saldo atual |
 | GET    | `/api/itens/:id/movimentacoes` | autenticado | RF31: histórico, do mais recente ao mais antigo, com o saldo depois de cada movimentação |
 | POST   | `/api/itens/:id/movimentacoes` | administrador | RF28: `{ tipo, quantidade?, sentido?, local_destino?, data, motivo }` |

@@ -6,6 +6,7 @@ export interface Estufa {
     area: number;        // m², calculada pelo banco (comprimento × largura)
     total_plantas: number;     // RF03: soma das quantidades atuais das semeaduras ativas
     semeaduras_ativas: number;
+    semeaduras_ruins: number;   // RF62: ativas com a condição mais recente ruim
     ativo: boolean;
     criado_em: Date;
     atualizado_em: Date | null;

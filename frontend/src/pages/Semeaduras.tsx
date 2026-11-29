@@ -24,6 +24,9 @@ const Semeaduras: React.FC = () => {
     const status = (params.get('status') as FiltroStatus | null) ?? 'ativa';
     const estufaId = params.get('estufa_id') ?? '';
     const condicao = (params.get('condicao') ?? '') as FiltroCondicao;
+    // RF60: sem registro de condição há N dias (link do painel inicial)
+    const semAcompanhamento = params.get('sem_acompanhamento') ?? '';
+    const diasAcompanhamento = semAcompanhamento || '15';
 
     const [semeaduras, setSemeaduras] = useState<Semeadura[]>([]);
     const [estufas, setEstufas] = useState<Estufa[]>([]);
@@ -34,6 +37,17 @@ const Semeaduras: React.FC = () => {
         setParams(atual => {
             const novo = new URLSearchParams(atual);
             if (valor === padrao) novo.delete(nome); else novo.set(nome, valor);
+            return novo;
+        }, { replace: true });
+
+    /** O seletor de condição também oferece "sem acompanhamento", que usa outro parâmetro da URL. */
+    const alterarCondicao = (valor: string) =>
+        setParams(atual => {
+            const novo = new URLSearchParams(atual);
+            novo.delete('condicao');
+            novo.delete('sem_acompanhamento');
+            if (valor === 'atrasada') novo.set('sem_acompanhamento', diasAcompanhamento);
+            else if (valor) novo.set('condicao', valor);
             return novo;
         }, { replace: true });
 
@@ -50,6 +64,7 @@ const Semeaduras: React.FC = () => {
             const filtro: FiltroSemeaduras = { status };
             if (estufaId) filtro.estufa_id = Number(estufaId);
             if (condicao) filtro.condicao = condicao;
+            if (semAcompanhamento) filtro.sem_acompanhamento = Number(semAcompanhamento);
             const response = await semeaduraService.listar(filtro);
             setSemeaduras(response.data.data ?? []);
         } catch (err) {
@@ -57,7 +72,7 @@ const Semeaduras: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [status, estufaId, condicao]);
+    }, [status, estufaId, condicao, semAcompanhamento]);
 
     useEffect(() => {
         carregar();
@@ -105,12 +120,13 @@ const Semeaduras: React.FC = () => {
                 <Col xs={12} sm={6} md={3}>
                     <Form.Select
                         aria-label="Filtrar por condição"
-                        value={condicao}
-                        onChange={e => alterarFiltro('condicao', e.target.value, '')}
+                        value={semAcompanhamento ? 'atrasada' : condicao}
+                        onChange={e => alterarCondicao(e.target.value)}
                     >
                         <option value="">Qualquer condição</option>
                         <option value="ruim">Só condição ruim</option>
                         <option value="boa">Só condição boa</option>
+                        <option value="atrasada">Sem acompanhamento há {diasAcompanhamento}+ dias</option>
                         <option value="sem_registro">Sem registro de condição</option>
                     </Form.Select>
                 </Col>

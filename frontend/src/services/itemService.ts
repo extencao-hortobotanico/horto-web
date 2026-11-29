@@ -8,6 +8,8 @@ export interface FiltroItens {
     busca?: string;
     categoria?: CategoriaItem;
     localizacao?: LocalizacaoItem;
+    /** RF63: só itens com saldo zero. */
+    saldo?: 'zerado';
 }
 
 export const itemService = {

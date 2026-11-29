@@ -10,12 +10,14 @@ interface Props {
     semeadura: Semeadura;
     /** Destaca a quantidade desta espécie (na ficha da espécie); sem ela, mostra o total e as espécies. */
     especieId?: number;
+    /** Linha extra embaixo (ex.: "Sem registro há 23 dias"). */
+    extra?: React.ReactNode;
     /** Abre a última foto no visualizador. */
     onAbrirFoto: () => void;
 }
 
 /** RF64/RF66: semeadura em uma linha — última foto, data, quantidade e condição atual. */
-const SemeaduraResumo: React.FC<Props> = ({ semeadura: s, especieId, onAbrirFoto }) => {
+const SemeaduraResumo: React.FC<Props> = ({ semeadura: s, especieId, extra, onAbrirFoto }) => {
     const linha = especieId ? s.especies.find(e => e.especie_id === especieId) : undefined;
     return (
         <div className="semeadura-resumo">
@@ -37,6 +39,7 @@ const SemeaduraResumo: React.FC<Props> = ({ semeadura: s, especieId, onAbrirFoto
                         : s.especies.map(e => `${e.nome_popular} (${formatarInteiro(e.quantidade_atual)})`).join(', ')}
                 </div>
                 <div className="small"><CondicaoBadge condicao={s.condicao_atual} comData /></div>
+                {extra && <div className="small text-muted">{extra}</div>}
             </div>
         </div>
     );

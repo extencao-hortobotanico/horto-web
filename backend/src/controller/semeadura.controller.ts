@@ -27,6 +27,8 @@ function lerFiltro(query: Request['query']): FiltroSemeaduras {
     }
     if (query.estufa_id) filtro.estufaId = parseId(query.estufa_id, 'estufa_id');
     if (query.especie_id) filtro.especieId = parseId(query.especie_id, 'especie_id');
+    // RF60: ?sem_acompanhamento=15 (dias sem registro de condição)
+    if (query.sem_acompanhamento) filtro.semAcompanhamentoDias = Math.min(parseId(query.sem_acompanhamento, 'sem_acompanhamento'), 3650);
     if (query.condicao !== undefined) {
         const condicao = String(query.condicao);
         if (condicao !== 'sem_registro' && !CLASSIFICACOES_CONDICAO.includes(condicao as ClassificacaoCondicao)) {
