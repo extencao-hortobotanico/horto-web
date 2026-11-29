@@ -144,13 +144,14 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`, obtido no logi
 
 | Método | Rota                | Acesso        | Descrição |
 |--------|---------------------|---------------|-----------|
-| GET    | `/api/estufas`      | autenticado   | lista as estufas (com a área calculada) |
-| GET    | `/api/estufas/:id`  | autenticado   | detalhe |
+| GET    | `/api/estufas`      | autenticado   | RF04: lista as estufas, com a área, `total_plantas` (RF03) e `semeaduras_ativas` |
+| GET    | `/api/estufas/:id`  | autenticado   | detalhe, com os mesmos totais |
+| GET    | `/api/estufas/:id/conteudo` | autenticado | RF05: `{ semeaduras, especies }`: semeaduras ativas (com a condição atual) e o total de cada espécie |
 | POST   | `/api/estufas`      | administrador | `{ identificacao, comprimento, largura }` (metros, > 0) |
 | PUT    | `/api/estufas/:id`  | administrador | `{ identificacao, comprimento, largura }` |
 | DELETE | `/api/estufas/:id`  | administrador | exclui; bloqueada (409) se houver semeaduras ativas |
 
-A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem nenhum registro vinculado é excluída de fato; se tiver histórico (ex.: semeaduras encerradas), é apenas desativada e deixa de aparecer nas listagens (RF07).
+A área (m²) é calculada pelo banco (`comprimento × largura`). O total de plantas soma as quantidades atuais das semeaduras **ativas** (as encerradas não entram). Uma estufa sem nenhum registro vinculado é excluída de fato; se tiver histórico (ex.: semeaduras encerradas), é apenas desativada e deixa de aparecer nas listagens (RF07).
 
 ### Espécies
 

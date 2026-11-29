@@ -10,7 +10,7 @@ import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { estufaService } from '../services/estufaService';
 import { Estufa } from '../types';
-import { formatarNumero } from '../utils/formatadores';
+import { formatarInteiro, formatarNumero } from '../utils/formatadores';
 
 /** Lista de estufas (todos os usuários) com edição e exclusão para o administrador (RF06, RF07). */
 const Estufas: React.FC = () => {
@@ -58,14 +58,15 @@ const Estufas: React.FC = () => {
 
     // Soma em centésimos para não acumular erro de ponto flutuante
     const areaTotal = estufas.reduce((soma, e) => soma + Math.round(e.area * 100), 0) / 100;
-    const colunas = isAdmin ? 5 : 4; // a coluna de ações só existe para o administrador
+    const totalPlantas = estufas.reduce((soma, e) => soma + e.total_plantas, 0);
+    const colunas = isAdmin ? 6 : 5; // a coluna de ações só existe para o administrador
 
     return (
         <>
             <div className="page-header">
                 <div>
                     <h1>Estufas</h1>
-                    <p className="page-subtitle">Estufas do horto e suas medidas. A área é calculada automaticamente.</p>
+                    <p className="page-subtitle">Estufas do horto, com as medidas e a quantidade de plantas das semeaduras ativas.</p>
                 </div>
                 <AdminOnly>
                     <Link to="/estufas/nova" className="btn btn-primary">
@@ -88,6 +89,7 @@ const Estufas: React.FC = () => {
                                 <th className="text-end">Comprimento (m)</th>
                                 <th className="text-end">Largura (m)</th>
                                 <th className="text-end">Área (m²)</th>
+                                <th className="text-end">Plantas</th>
                                 <AdminOnly><th className="text-end">Ações</th></AdminOnly>
                             </tr>
                         </thead>
@@ -101,10 +103,11 @@ const Estufas: React.FC = () => {
                             )}
                             {estufas.map(e => (
                                 <tr key={e.id}>
-                                    <td className="fw-medium">{e.identificacao}</td>
+                                    <td><Link to={`/estufas/${e.id}`} className="fw-medium">{e.identificacao}</Link></td>
                                     <td className="text-end">{formatarNumero(e.comprimento)}</td>
                                     <td className="text-end">{formatarNumero(e.largura)}</td>
                                     <td className="text-end">{formatarNumero(e.area)}</td>
+                                    <td className="text-end">{formatarInteiro(e.total_plantas)}</td>
                                     <AdminOnly>
                                         <td className="text-end text-nowrap">
                                             <Link
@@ -134,6 +137,7 @@ const Estufas: React.FC = () => {
                                 <tr className="table-total">
                                     <td colSpan={3}>Total ({estufas.length} estufas)</td>
                                     <td className="text-end">{formatarNumero(areaTotal)}</td>
+                                    <td className="text-end">{formatarInteiro(totalPlantas)}</td>
                                     <AdminOnly><td /></AdminOnly>
                                 </tr>
                             </tfoot>

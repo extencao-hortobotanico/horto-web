@@ -1,6 +1,8 @@
 import { IBaseProtocol } from 'pg-promise';
 import db from '../db/database';
-import { Estufa, EstufaInput, ResultadoExclusao } from '../interface/estufa';
+import { Estufa, EstufaInput, ResultadoExclusao, TotalEspecieEstufa } from '../interface/estufa';
+import { Semeadura } from '../interface/semeadura';
+import { SemeaduraService } from './semeadura.service';
 import { AppError } from '../utils/app-error';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
 import { multiplicarDecimal, validarDecimal, validarTexto } from '../utils/validacao';
@@ -12,6 +14,12 @@ const CAMPOS = `
     estu_comprimento::float8   AS comprimento,
     estu_largura::float8       AS largura,
     estu_area::float8          AS area,
+    -- RF03: soma das quantidades atuais das semeaduras ativas na estufa
+    (SELECT COALESCE(SUM(se.sees_quantidade_atual), 0)
+     FROM seme_semeadura s JOIN sees_semeadura_especie se ON se.sees_seme_id = s.seme_id
+     WHERE s.seme_estu_id = estu_id AND s.seme_status = 'ativa')::int AS total_plantas,
+    (SELECT COUNT(*) FROM seme_semeadura s
+     WHERE s.seme_estu_id = estu_id AND s.seme_status = 'ativa')::int AS semeaduras_ativas,
     estu_ativo                 AS ativo,
     estu_criado_em             AS criado_em,
     estu_atualizado_em         AS atualizado_em`;
@@ -37,6 +45,29 @@ export class EstufaService {
             `SELECT ${CAMPOS} FROM estu_estufa WHERE estu_id = $1 AND estu_ativo`,
             [id]
         );
+    }
+
+    /**
+     * RF05: conteúdo da estufa: as semeaduras ativas (data, espécies, quantidades e condição atual)
+     * e o total de cada espécie. Null quando a estufa não existe ou foi excluída.
+     */
+    public async conteudo(id: number): Promise<{ semeaduras: Semeadura[]; especies: TotalEspecieEstufa[] } | null> {
+        if (!await this.buscarPorId(id)) return null;
+        const [semeaduras, especies] = await Promise.all([
+            new SemeaduraService().listar({ status: 'ativa', estufaId: id }),
+            db.any(
+                `SELECT sp.espe_id AS especie_id, sp.espe_nome_popular AS nome_popular,
+                        sp.espe_nome_cientifico AS nome_cientifico, SUM(se.sees_quantidade_atual)::int AS total
+                 FROM seme_semeadura s
+                 JOIN sees_semeadura_especie se ON se.sees_seme_id = s.seme_id
+                 JOIN espe_especie sp ON sp.espe_id = se.sees_espe_id
+                 WHERE s.seme_estu_id = $1 AND s.seme_status = 'ativa'
+                 GROUP BY sp.espe_id
+                 ORDER BY sp.espe_nome_popular COLLATE ordem_natural`,
+                [id]
+            ),
+        ]);
+        return { semeaduras, especies };
     }
 
     /** RF01/RF02: identificação, comprimento e largura; a área é calculada pelo banco. */
