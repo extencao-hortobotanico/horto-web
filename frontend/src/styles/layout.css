@@ -608,3 +608,8 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+/* Linhas de lista que abrem o detalhe (useLinhaClicavel) */
+.linha-clicavel {
+    cursor: pointer;
+}

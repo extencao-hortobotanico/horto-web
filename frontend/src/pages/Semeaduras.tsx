@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import { useLinhaClicavel } from '../hooks/useLinhaClicavel';
 import CondicaoBadge from '../components/CondicaoBadge';
 import { mensagemErro } from '../services/api';
 import { estufaService } from '../services/estufaService';
@@ -17,6 +18,7 @@ type FiltroCondicao = NonNullable<FiltroSemeaduras['condicao']> | '';
 
 /** Semeaduras (todos os usuários), por padrão só as ativas, com filtros de estufa e condição (RF25). */
 const Semeaduras: React.FC = () => {
+    const linha = useLinhaClicavel(); // a linha (ou o cartão) inteira abre o detalhe
     // Filtros na URL: o "voltar" do navegador e os links de outras telas mantêm a seleção
     const [params, setParams] = useSearchParams();
     const status = (params.get('status') as FiltroStatus | null) ?? 'ativa';
@@ -140,7 +142,7 @@ const Semeaduras: React.FC = () => {
                                 </tr>
                             )}
                             {semeaduras.map(s => (
-                                <tr key={s.id}>
+                                <tr key={s.id} {...linha(`/semeaduras/${s.id}`)}>
                                     <td className="text-nowrap cartao-titulo">
                                         <Link to={`/semeaduras/${s.id}`} className="fw-medium">{formatarData(s.data)}</Link>
                                     </td>

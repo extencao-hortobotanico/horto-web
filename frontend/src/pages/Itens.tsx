@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import { useLinhaClicavel } from '../hooks/useLinhaClicavel';
 import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -16,6 +17,7 @@ import { formatarQuantidade, formatarUnidade } from '../utils/formatadores';
 
 /** RF30: itens do inventário com saldo, busca por nome e filtros (todos os usuários). */
 const Itens: React.FC = () => {
+    const linha = useLinhaClicavel(); // a linha (ou o cartão) inteira abre o detalhe
     const { isAdmin } = useAuth();
     const toast = useToast();
     // Filtros na URL: o "voltar" do navegador mantém a seleção
@@ -151,7 +153,7 @@ const Itens: React.FC = () => {
                                 </tr>
                             )}
                             {itens.map(i => (
-                                <tr key={i.id}>
+                                <tr key={i.id} {...linha(`/inventario/${i.id}`)}>
                                     <td className="cartao-titulo"><Link to={`/inventario/${i.id}`} className="fw-medium">{i.nome}</Link></td>
                                     <td data-label="Categoria">{CATEGORIA_ITEM_LABEL[i.categoria]}</td>
                                     <td data-label="Localização">{LOCALIZACAO_ITEM_LABEL[i.localizacao]}</td>
