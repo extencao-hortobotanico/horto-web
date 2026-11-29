@@ -15,7 +15,15 @@ router.get('/:id', authMiddleware.authenticate, authMiddleware.authorizeAll, asy
     await itemController.buscar(req, res);
 });
 
-// Cadastro, edição e exclusão: apenas administrador (RF33)
+router.get('/:id/movimentacoes', authMiddleware.authenticate, authMiddleware.authorizeAll, async (req: Request, res: Response) => {
+    await itemController.historico(req, res);
+});
+
+// Cadastro, edição, movimentações e exclusão: apenas administrador (RF33)
+router.post('/:id/movimentacoes', authMiddleware.authenticate, authMiddleware.authorizeAdmin, async (req: Request, res: Response) => {
+    await itemController.movimentar(req, res);
+});
+
 router.post('/', authMiddleware.authenticate, authMiddleware.authorizeAdmin, async (req: Request, res: Response) => {
     await itemController.criar(req, res);
 });

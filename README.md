@@ -192,15 +192,19 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 
 | Método | Rota              | Acesso        | Descrição |
 |--------|-------------------|---------------|-----------|
-| GET    | `/api/itens`      | autenticado   | lista os itens ativos, com o saldo atual |
+| GET    | `/api/itens`      | autenticado   | RF30: itens ativos com o saldo atual; filtros `?busca=` (nome), `categoria`, `localizacao` |
 | GET    | `/api/itens/:id`  | autenticado   | detalhe do item, com o saldo atual |
+| GET    | `/api/itens/:id/movimentacoes` | autenticado | RF31: histórico, do mais recente ao mais antigo, com o saldo depois de cada movimentação |
+| POST   | `/api/itens/:id/movimentacoes` | administrador | RF28: `{ tipo, quantidade?, sentido?, local_destino?, data, motivo }` |
 | POST   | `/api/itens`      | administrador | `{ nome, categoria, unidade, unidade_outra?, localizacao, quantidade_inicial }` |
-| PUT    | `/api/itens/:id`  | administrador | `{ nome, categoria, unidade, unidade_outra?, localizacao }` (o saldo não é editável) |
+| PUT    | `/api/itens/:id`  | administrador | `{ nome, categoria, unidade, unidade_outra? }` (saldo e localização mudam só por movimentações) |
 | DELETE | `/api/itens/:id`  | administrador | exclui; se houver movimentações além do saldo inicial, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
 
 - `categoria`: `semente`, `adubo`, `ferramenta`, `equipamento` ou `outro` (RF26). `localizacao`: `deposito`, `galpao` ou `area_livre` (RF27), sem relação com as estufas.
 - `unidade`: `unidade`, `pacote`, `saco`, `caixa` (quantidades inteiras), `kg`, `g`, `l`, `ml` ou `outro` (até 3 casas). Com `outro`, `unidade_outra` traz o texto digitado (até 20 caracteres); nas demais, é `null`. Valide quantidades com `validarQuantidade(valor, campo, unidade)` de `item.service.ts`, que aplica essa regra; a tabela de casas (`CASAS_UNIDADE`) existe igual no backend (`interface/item.ts`) e no frontend (`types/index.ts`). Trocar para uma unidade inteira é recusado se o saldo atual for fracionado.
 - `quantidade_inicial`: maior ou igual a zero, com as casas permitidas pela unidade. Não é guardada no item: vira a primeira movimentação (`entrada` com `moin_inicial = true`, motivo "Saldo inicial"). Zero não gera movimentação.
+- **Movimentações (RF28):** `entrada` e `saida` com `quantidade` (casas da unidade); `ajuste` com `quantidade` e `sentido: aumento|reducao`; `transferencia` com `local_destino`, que **move o item inteiro**: grava a origem (local atual), o destino e o saldo como quantidade movida, e atualiza `item_localizacao`. A `data` não pode ser futura nem anterior ao cadastro do item; o `motivo` é obrigatório; o responsável é o usuário logado.
+- **Saldo nunca negativo:** a movimentação trava o item (`FOR UPDATE`), confere o saldo final e, depois de gravar, o saldo acumulado em cada data. Uma saída com data retroativa que deixaria o saldo negativo no meio do histórico é recusada.
 - O saldo (RF29) vem sempre da view `vw_item_saldo`, que soma as movimentações de `moin_movimentacao_inventario`. Entradas somam, saídas subtraem, ajustes somam com sinal e transferências não alteram o saldo.
 - Os métodos de `ItemService` (`criar`, `atualizar`, `excluir`) aceitam uma transação já aberta, para operações que precisem criar ou alterar itens junto com outros dados.
 

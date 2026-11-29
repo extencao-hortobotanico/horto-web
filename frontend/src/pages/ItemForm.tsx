@@ -135,16 +135,15 @@ const ItemForm: React.FC = () => {
             categoria: form.categoria,
             unidade: form.unidade,
             unidade_outra: form.unidade === 'outro' ? form.unidade_outra : null,
-            localizacao: form.localizacao,
         };
 
         setSalvando(true);
         try {
             const response = editando
                 ? await itemService.atualizar(Number(id), dados)
-                : await itemService.criar({ ...dados, quantidade_inicial: quantidade });
+                : await itemService.criar({ ...dados, localizacao: form.localizacao, quantidade_inicial: quantidade });
             toast.sucesso(response.data.message);
-            navigate('/inventario');
+            navigate(`/inventario/${response.data.data!.id}`);
         } catch (err) {
             const mensagem = mensagemErro(err, 'Erro ao salvar item');
             setError(mensagem);
@@ -215,6 +214,7 @@ const ItemForm: React.FC = () => {
                                     <Form.Select
                                         value={form.localizacao}
                                         onChange={e => set('localizacao')(e.target.value as LocalizacaoItem)}
+                                        disabled={editando}
                                         required
                                     >
                                         <option value="">Selecione...</option>
@@ -222,6 +222,9 @@ const ItemForm: React.FC = () => {
                                             <option key={l} value={l}>{LOCALIZACAO_ITEM_LABEL[l]}</option>
                                         ))}
                                     </Form.Select>
+                                    {editando && (
+                                        <Form.Text muted>Para mudar o local, registre uma transferência na página do item.</Form.Text>
+                                    )}
                                 </Form.Group>
                             </Col>
                         </Row>
@@ -300,7 +303,7 @@ const ItemForm: React.FC = () => {
                             <Button variant="primary" type="submit" disabled={salvando}>
                                 {salvando ? 'Salvando...' : 'Salvar'}
                             </Button>
-                            <Button variant="outline-secondary" onClick={() => navigate('/inventario')}>
+                            <Button variant="outline-secondary" onClick={() => navigate(editando ? `/inventario/${id}` : '/inventario')}>
                                 Cancelar
                             </Button>
                         </div>

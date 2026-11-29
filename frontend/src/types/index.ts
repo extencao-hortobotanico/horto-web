@@ -269,3 +269,42 @@ export type EventoSemeadura =
     }
     | { tipo: 'mudanca_estufa'; data: string; criado_em: string; responsavel: string | null; origem: string; destino: string }
     | { tipo: 'encerramento'; data: string; criado_em: string | null; responsavel: string | null; motivo: string };
+
+// Movimentações do inventário (RF28 a RF31)
+export type TipoMovimentacao = 'entrada' | 'saida' | 'ajuste' | 'transferencia';
+
+export const TIPOS_MOVIMENTACAO: TipoMovimentacao[] = ['entrada', 'saida', 'ajuste', 'transferencia'];
+
+export const TIPO_MOVIMENTACAO_LABEL: Record<TipoMovimentacao, string> = {
+    entrada: 'Entrada',
+    saida: 'Saída',
+    ajuste: 'Ajuste',
+    transferencia: 'Transferência',
+};
+
+export interface MovimentacaoInput {
+    tipo: TipoMovimentacao;
+    sentido?: 'aumento' | 'reducao'; // só no ajuste
+    quantidade?: number;             // a transferência move o item inteiro
+    local_destino?: LocalizacaoItem; // só na transferência
+    data: string;
+    motivo: string;
+}
+
+export interface Movimentacao {
+    id: number;
+    tipo: TipoMovimentacao;
+    quantidade: number;
+    efeito: number;      // efeito no saldo (0 na transferência)
+    saldo_apos: number;
+    local_origem: LocalizacaoItem | null;
+    local_destino: LocalizacaoItem | null;
+    data: string;
+    motivo: string;
+    inicial: boolean;    // saldo inicial do cadastro
+    responsavel: string | null;
+    criado_em: string;
+}
+
+/** Edição do item: a localização muda só por transferência. */
+export type ItemEdicaoInput = Omit<ItemInput, 'localizacao'>;
