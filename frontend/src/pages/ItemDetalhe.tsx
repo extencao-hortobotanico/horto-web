@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRightArrowLeft, faPen } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import HistoricoRegistro from '../components/HistoricoRegistro';
 import MovimentacaoModal from '../components/MovimentacaoModal';
 import { mensagemErro } from '../services/api';
 import { itemService } from '../services/itemService';
@@ -69,6 +70,7 @@ const ItemDetalhe: React.FC = () => {
                 </div>
                 <div className="d-flex gap-2 flex-wrap">
                     <Link to="/inventario" className="btn btn-outline-secondary">Voltar</Link>
+                    <HistoricoRegistro entidade="item" entidadeId={item.id} />
                     <AdminOnly>
                         <Button variant="primary" onClick={() => setMovimentando(true)}>
                             <FontAwesomeIcon icon={faArrowRightArrowLeft} className="me-2" />

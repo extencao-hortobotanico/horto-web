@@ -10,6 +10,7 @@ import itemRouter from './routes/item.router';
 import semeaduraRouter from './routes/semeadura.router';
 import painelRouter from './routes/painel.router';
 import buscaRouter from './routes/busca.router';
+import historicoRouter from './routes/historico.router';
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -58,6 +59,7 @@ app.use('/api/itens', itemRouter);
 app.use('/api/semeaduras', semeaduraRouter);
 app.use('/api/painel', painelRouter);
 app.use('/api/busca', buscaRouter);
+app.use('/api/historico', historicoRouter);
 
 app.get('/health', (_req, res) => {
     res.status(200).json({ success: true, message: 'API funcionando', timestamp: new Date().toISOString() });

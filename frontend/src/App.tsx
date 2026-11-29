@@ -25,6 +25,7 @@ import Semeaduras from './pages/Semeaduras'
 import SemeaduraForm from './pages/SemeaduraForm'
 import SemeaduraDetalhe from './pages/SemeaduraDetalhe'
 import ItemDetalhe from './pages/ItemDetalhe'
+import Historico from './pages/Historico'
 
 function App() {
     return (
@@ -65,6 +66,9 @@ function App() {
                 <Route path="usuarios/novo"       element={<AdminRoute><UsuarioForm /></AdminRoute>} />
                 <Route path="usuarios/:id/editar" element={<AdminRoute><UsuarioForm /></AdminRoute>} />
                 <Route path="usuarios/:id/senha"  element={<AdminRoute><UsuarioSenha /></AdminRoute>} />
+
+                {/* Histórico de ações (RF70) — Administrador */}
+                <Route path="historico" element={<AdminRoute><Historico /></AdminRoute>} />
 
                 <Route path="*" element={<NotFound />} />
             </Route>

@@ -411,3 +411,32 @@ export interface Busca {
     itens: ResultadoBusca[];
     sugestoes: ResultadoBusca[]; // RF69: só quando nada foi encontrado
 }
+
+// Histórico de ações (RF70 a RF72)
+export type EntidadeLog = 'estufa' | 'especie' | 'semeadura' | 'item' | 'usuario';
+
+export const ENTIDADE_LOG_LABEL: Record<EntidadeLog, string> = {
+    estufa: 'Estufas',
+    especie: 'Espécies',
+    semeadura: 'Semeaduras',
+    item: 'Inventário',
+    usuario: 'Usuários',
+};
+
+export interface RegistroHistorico {
+    id: number;
+    data_hora: string; // timestamp (exibir no fuso do navegador)
+    usuario: { id: number; nome: string } | null;
+    acao: string;
+    entidade: EntidadeLog | null;
+    entidade_id: number | null;
+    descricao: string | null;
+    ip: string | null;
+}
+
+export interface PaginaHistorico {
+    itens: RegistroHistorico[];
+    total: number;
+    pagina: number;
+    por_pagina: number;
+}

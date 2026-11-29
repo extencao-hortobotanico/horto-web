@@ -112,6 +112,12 @@ const AppHeader: React.FC = () => {
                             <Link to="/perfil" className="hud-item" onClick={() => setUserMenuOpen(false)}>
                                 Meu perfil
                             </Link>
+                            {/* RF70: no menu do usuário (o menu principal já está no limite de espaço) */}
+                            {isAdmin && (
+                                <Link to="/historico" className="hud-item" onClick={() => setUserMenuOpen(false)}>
+                                    Histórico de ações
+                                </Link>
+                            )}
                             <div className="hud-divider" />
                             <button className="hud-logout" onClick={sair}>
                                 Sair
@@ -135,6 +141,11 @@ const AppHeader: React.FC = () => {
                                 {item.label}
                             </Link>
                         ))}
+                        {isAdmin && (
+                            <Link to="/historico" className={`menu-celular-link${isActive('/historico') ? ' active' : ''}`}>
+                                Histórico de ações
+                            </Link>
+                        )}
                     </nav>
                     <div className="menu-celular-usuario">
                         <div className="hud-name">{usuario?.nome ?? 'Usuário'}</div>
