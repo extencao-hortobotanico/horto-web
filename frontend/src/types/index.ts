@@ -353,3 +353,11 @@ export interface TotalEspecieEstufa {
     nome_cientifico: string | null;
     total: number;
 }
+
+/** RF13: estufas com plantas da espécie (semeaduras ativas). */
+export interface EstufaComEspecie {
+    estufa_id: number;
+    identificacao: string;
+    total: number;
+    semeaduras: number;
+}

@@ -59,3 +59,17 @@ export interface FotoReferencia {
     nome_original: string | null;
     criado_em: Date;
 }
+
+/** RF12: busca por nome e filtro por período de cultivo ('agora' = estação de hoje). */
+export interface FiltroEspecies {
+    busca?: string;
+    estacao?: Estacao | 'agora';
+}
+
+/** RF13: estufas onde há plantas da espécie (semeaduras ativas). */
+export interface EstufaComEspecie {
+    estufa_id: number;
+    identificacao: string;
+    total: number;
+    semeaduras: number;
+}

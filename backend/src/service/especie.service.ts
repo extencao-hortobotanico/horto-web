@@ -1,9 +1,11 @@
 import { IBaseProtocol } from 'pg-promise';
 import db from '../db/database';
 import {
-    ESTACOES, Especie, EspecieDetalhe, EspecieInput, Estacao,
+    ESTACOES, Especie, EspecieDetalhe, EspecieInput, Estacao, EstufaComEspecie, FiltroEspecies,
     ProcedimentoInput, ResultadoExclusao, TIPOS_PROCEDIMENTO, TipoProcedimento
 } from '../interface/especie';
+import { hoje } from '../utils/data';
+import { estacaoDaData } from '../utils/estacao';
 import { removerUpload } from '../middleware/upload.middleware';
 import { AppError } from '../utils/app-error';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
@@ -43,12 +45,56 @@ const MSG_DUPLICADA = 'Já existe uma espécie com este nome popular';
 export class EspecieService {
 
     /** Lista as espécies ativas (as desativadas não aparecem nas listas de escolha, RF15). */
-    public async listar(): Promise<Especie[]> {
+    /**
+     * RF12: espécies ativas, com busca no nome popular ou científico e filtro por estação do período
+     * de cultivo. "agora" usa a estação de hoje (hemisfério sul). Espécies sem período informado não
+     * entram no filtro por estação.
+     */
+    public async listar(filtro: FiltroEspecies = {}): Promise<Especie[]> {
+        // % e _ digitados são buscados literalmente
+        const busca = filtro.busca ? `%${filtro.busca.replace(/[\\%_]/g, '\\$&')}%` : null;
+        const estacao = filtro.estacao === 'agora' ? estacaoDaData(hoje()) : filtro.estacao ?? null;
         return db.any(
             `SELECT ${CAMPOS}
              FROM espe_especie
              WHERE espe_ativo
-             ORDER BY espe_nome_popular COLLATE ordem_natural`
+               AND ($1::text IS NULL OR espe_nome_popular ILIKE $1 OR espe_nome_cientifico ILIKE $1)
+               AND ($2::text IS NULL OR EXISTS (
+                       SELECT 1 FROM eses_especie_estacao WHERE eses_espe_id = espe_id AND eses_estacao = $2))
+             ORDER BY espe_nome_popular COLLATE ordem_natural`,
+            [busca, estacao]
+        );
+    }
+
+    /** Valida os filtros da listagem (query string). */
+    public validarFiltro(query: Record<string, unknown>): FiltroEspecies {
+        const filtro: FiltroEspecies = {};
+        const busca = typeof query.busca === 'string' ? query.busca.trim().slice(0, NOME_POPULAR_MAX) : '';
+        if (busca) filtro.busca = busca;
+        if (query.estacao) {
+            const estacao = String(query.estacao);
+            if (estacao !== 'agora' && !ESTACOES.includes(estacao as Estacao)) {
+                throw new AppError('Filtro de estação inválido (use primavera, verao, outono, inverno ou agora)');
+            }
+            filtro.estacao = estacao as FiltroEspecies['estacao'];
+        }
+        return filtro;
+    }
+
+    /** RF13: estufas com plantas da espécie nas semeaduras ativas. Null se a espécie não existe. */
+    public async estufas(id: number): Promise<EstufaComEspecie[] | null> {
+        if (!await this.buscarPorId(id)) return null;
+        return db.any(
+            `SELECT e.estu_id AS estufa_id, e.estu_identificacao AS identificacao,
+                    SUM(se.sees_quantidade_atual)::int AS total, COUNT(DISTINCT s.seme_id)::int AS semeaduras
+             FROM sees_semeadura_especie se
+             JOIN seme_semeadura s ON s.seme_id = se.sees_seme_id AND s.seme_status = 'ativa'
+             JOIN estu_estufa e    ON e.estu_id = s.seme_estu_id
+             WHERE se.sees_espe_id = $1
+             GROUP BY e.estu_id
+             HAVING SUM(se.sees_quantidade_atual) > 0
+             ORDER BY e.estu_identificacao COLLATE ordem_natural`,
+            [id]
         );
     }
 
