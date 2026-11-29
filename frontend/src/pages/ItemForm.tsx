@@ -6,21 +6,19 @@ import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { itemService } from '../services/itemService';
 import {
-    CATEGORIA_ITEM_LABEL, CATEGORIAS_ITEM, CategoriaItem, Item, LOCALIZACAO_ITEM_LABEL, LOCALIZACOES_ITEM, LocalizacaoItem
+    CASAS_UNIDADE, CATEGORIA_ITEM_LABEL, CATEGORIAS_ITEM, CategoriaItem, Item, LOCALIZACAO_ITEM_LABEL,
+    LOCALIZACOES_ITEM, LocalizacaoItem, UNIDADE_ITEM_LABEL, UNIDADES_ITEM, UnidadeItem
 } from '../types';
 import { textoParaDecimal } from '../utils/decimal';
-import { formatarQuantidade } from '../utils/formatadores';
+import { formatarQuantidade, formatarUnidade } from '../utils/formatadores';
 
 const QUANTIDADE_MAX = 999999999.999; // mesmo limite da API (NUMERIC(12,3))
-const QUANTIDADE_CASAS = 3;
-
-// Sugestões para o campo de unidade (texto livre)
-const UNIDADES_SUGERIDAS = ['unidade', 'kg', 'g', 'L', 'mL', 'pacote', 'saco', 'caixa'];
 
 interface FormState {
     nome: string;
     categoria: CategoriaItem | '';
-    unidade: string;
+    unidade: UnidadeItem | '';
+    unidade_outra: string;
     localizacao: LocalizacaoItem | '';
     quantidade_inicial: string;
 }
@@ -29,9 +27,17 @@ const FORM_INICIAL: FormState = {
     nome: '',
     categoria: '',
     unidade: '',
+    unidade_outra: '',
     localizacao: '',
     quantidade_inicial: '',
 };
+
+/** Corta as casas decimais que a unidade não aceita ("2,5" → "2" ao trocar kg por pacote). */
+function ajustarCasas(texto: string, casas: number): string {
+    const pos = texto.search(/[.,]/);
+    if (pos === -1) return texto;
+    return casas === 0 ? texto.slice(0, pos) : texto.slice(0, pos + 1 + casas);
+}
 
 /** Cadastro (RF26, RF27) e edição de itens de inventário. */
 const ItemForm: React.FC = () => {
@@ -55,6 +61,7 @@ const ItemForm: React.FC = () => {
                     nome: item.nome,
                     categoria: item.categoria,
                     unidade: item.unidade,
+                    unidade_outra: item.unidade_outra ?? '',
                     localizacao: item.localizacao,
                     quantidade_inicial: '',
                 });
@@ -64,12 +71,25 @@ const ItemForm: React.FC = () => {
             .finally(() => setCarregando(false));
     }, [editando, id]);
 
-    // Trocar a unidade não converte o saldo (10 kg → 10 g): avisa antes de salvar
-    const novaUnidade = form.unidade.trim().replace(/\s+/g, ' ');
-    const unidadeAlterada = !!original && original.saldo > 0 && novaUnidade !== '' && novaUnidade !== original.unidade;
-
     const set = <K extends keyof FormState>(campo: K) =>
         (valor: FormState[K]) => setForm(prev => ({ ...prev, [campo]: valor }));
+
+    // Unidades contáveis (unidade, pacote, saco, caixa) só aceitam quantidades inteiras
+    const casas = form.unidade ? CASAS_UNIDADE[form.unidade] : 3;
+
+    const alterarUnidade = (unidade: UnidadeItem | '') =>
+        setForm(prev => ({
+            ...prev,
+            unidade,
+            quantidade_inicial: ajustarCasas(prev.quantidade_inicial, unidade ? CASAS_UNIDADE[unidade] : 3),
+        }));
+
+    // Trocar a unidade não converte o saldo (10 kg → 10 g): avisa antes de salvar
+    const novaUnidade = form.unidade
+        ? formatarUnidade({ unidade: form.unidade, unidade_outra: form.unidade_outra.trim().replace(/\s+/g, ' ') })
+        : '';
+    const unidadeAlterada = !!original && original.saldo > 0 && novaUnidade !== ''
+        && novaUnidade !== formatarUnidade(original);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -79,8 +99,23 @@ const ItemForm: React.FC = () => {
             setError('Selecione a categoria do item');
             return;
         }
+        if (!form.unidade) {
+            setError('Selecione a unidade de medida do item');
+            return;
+        }
+        if (form.unidade === 'outro' && !form.unidade_outra.trim()) {
+            setError('Preencha a outra unidade de medida');
+            return;
+        }
         if (!form.localizacao) {
             setError('Selecione a localização do item');
+            return;
+        }
+        if (original && casas === 0 && !Number.isInteger(original.saldo)) {
+            setError(
+                `O saldo atual (${formatarQuantidade(original.saldo)} ${formatarUnidade(original)}) não é inteiro ` +
+                `e não pode ser medido em ${UNIDADE_ITEM_LABEL[form.unidade].toLowerCase()}.`
+            );
             return;
         }
         const quantidade = textoParaDecimal(form.quantidade_inicial);
@@ -99,6 +134,7 @@ const ItemForm: React.FC = () => {
             nome: form.nome,
             categoria: form.categoria,
             unidade: form.unidade,
+            unidade_outra: form.unidade === 'outro' ? form.unidade_outra : null,
             localizacao: form.localizacao,
         };
 
@@ -194,33 +230,48 @@ const ItemForm: React.FC = () => {
                             <Col md={6}>
                                 <Form.Group className="mb-3" controlId="unidade">
                                     <Form.Label>Unidade de medida *</Form.Label>
-                                    <Form.Control
+                                    <Form.Select
                                         value={form.unidade}
-                                        onChange={e => set('unidade')(e.target.value)}
-                                        list="unidades-sugeridas"
-                                        placeholder="ex.: kg, pacote, unidade"
-                                        maxLength={20}
-                                        autoComplete="off"
+                                        onChange={e => alterarUnidade(e.target.value as UnidadeItem | '')}
                                         required
-                                    />
-                                    <datalist id="unidades-sugeridas">
-                                        {UNIDADES_SUGERIDAS.map(u => <option key={u} value={u} />)}
-                                    </datalist>
-                                    {unidadeAlterada && original && (
-                                        <Form.Text className="d-block text-warning-emphasis">
-                                            A troca de unidade não converte o saldo:
-                                            {' '}{formatarQuantidade(original.saldo)} {original.unidade} passará a
-                                            ser {formatarQuantidade(original.saldo)} {novaUnidade}.
-                                        </Form.Text>
-                                    )}
+                                    >
+                                        <option value="">Selecione...</option>
+                                        {UNIDADES_ITEM.map(u => (
+                                            <option key={u} value={u}>{UNIDADE_ITEM_LABEL[u]}</option>
+                                        ))}
+                                    </Form.Select>
                                 </Form.Group>
                             </Col>
+                            {form.unidade === 'outro' && (
+                                <Col md={6}>
+                                    <Form.Group className="mb-3" controlId="unidade_outra">
+                                        <Form.Label>Qual unidade? *</Form.Label>
+                                        <Form.Control
+                                            value={form.unidade_outra}
+                                            onChange={e => set('unidade_outra')(e.target.value)}
+                                            placeholder="ex.: rolo, metro, bandeja"
+                                            maxLength={20}
+                                            required
+                                        />
+                                    </Form.Group>
+                                </Col>
+                            )}
+                        </Row>
+                        {unidadeAlterada && original && (
+                            <Alert variant="warning" className="py-2">
+                                A troca de unidade não converte o saldo: {formatarQuantidade(original.saldo)}
+                                {' '}{formatarUnidade(original)} passará a ser {formatarQuantidade(original.saldo)}
+                                {' '}{novaUnidade}.
+                            </Alert>
+                        )}
+
+                        <Row>
                             <Col md={6}>
                                 {editando ? (
                                     <div className="area-preview mb-3">
                                         <span className="area-preview-label">Saldo atual</span>
                                         <span className="area-preview-valor">
-                                            {formatarQuantidade(original?.saldo)} {original?.unidade}
+                                            {formatarQuantidade(original?.saldo)} {original && formatarUnidade(original)}
                                         </span>
                                     </div>
                                 ) : (
@@ -229,9 +280,9 @@ const ItemForm: React.FC = () => {
                                         <CampoDecimal
                                             value={form.quantidade_inicial}
                                             onChange={set('quantidade_inicial')}
-                                            casas={QUANTIDADE_CASAS}
+                                            casas={casas}
                                             digitosInteiros={9}
-                                            placeholder="ex.: 10 ou 2,5"
+                                            placeholder={casas === 0 ? 'ex.: 10' : 'ex.: 10 ou 2,5'}
                                             required
                                         />
                                     </Form.Group>

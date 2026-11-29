@@ -6,13 +6,21 @@ CREATE TABLE IF NOT EXISTS public.item_item (
     item_id            SERIAL       PRIMARY KEY,
     item_nome          VARCHAR(150) NOT NULL,
     item_categoria     VARCHAR(15)  NOT NULL,
-    item_unidade       VARCHAR(20)  NOT NULL,                    -- ex.: unidade, kg, pacote
+    item_unidade       VARCHAR(10)  NOT NULL,                    -- unidade de medida da lista, ou 'outro'
+    item_unidade_outra VARCHAR(20),                              -- texto livre, apenas quando item_unidade = 'outro'
     item_localizacao   VARCHAR(15)  NOT NULL,                    -- RF27: localização geral, sem vínculo com estufas
     item_ativo         BOOLEAN      NOT NULL DEFAULT TRUE,       -- false = excluído, mas mantido por ter movimentações
     item_criado_em     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     item_atualizado_em TIMESTAMPTZ,
     CONSTRAINT item_nome_ck        CHECK (BTRIM(item_nome) <> ''),
-    CONSTRAINT item_unidade_ck     CHECK (BTRIM(item_unidade) <> ''),
+    -- unidade, pacote, saco e caixa: quantidades inteiras (validado no service); kg, g, l, ml e outro: até 3 casas
+    CONSTRAINT item_unidade_ck     CHECK (item_unidade IN ('unidade', 'pacote', 'saco', 'caixa', 'kg', 'g', 'l', 'ml', 'outro')),
+    CONSTRAINT item_unidade_outra_ck CHECK (
+        CASE WHEN item_unidade = 'outro'
+             THEN item_unidade_outra IS NOT NULL AND BTRIM(item_unidade_outra) <> ''
+             ELSE item_unidade_outra IS NULL
+        END
+    ),
     CONSTRAINT item_categoria_ck   CHECK (item_categoria IN ('semente', 'adubo', 'ferramenta', 'equipamento', 'outro')),
     CONSTRAINT item_localizacao_ck CHECK (item_localizacao IN ('deposito', 'galpao', 'area_livre'))
 );

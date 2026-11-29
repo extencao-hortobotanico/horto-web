@@ -136,11 +136,51 @@ export const LOCALIZACAO_ITEM_LABEL: Record<LocalizacaoItem, string> = {
     area_livre: 'Área livre',
 };
 
+/** Unidades de medida (RF26). 'outro' usa o texto livre de `unidade_outra`. */
+export type UnidadeItem = 'unidade' | 'pacote' | 'saco' | 'caixa' | 'kg' | 'g' | 'l' | 'ml' | 'outro';
+
+export const UNIDADES_ITEM: UnidadeItem[] = ['unidade', 'pacote', 'saco', 'caixa', 'kg', 'g', 'l', 'ml', 'outro'];
+
+/** Nome no seletor do formulário. */
+export const UNIDADE_ITEM_LABEL: Record<UnidadeItem, string> = {
+    unidade: 'Unidade (un.)',
+    pacote: 'Pacote (pct.)',
+    saco: 'Saco (sc.)',
+    caixa: 'Caixa (cx.)',
+    kg: 'Quilograma (kg)',
+    g: 'Grama (g)',
+    l: 'Litro (L)',
+    ml: 'Mililitro (mL)',
+    outro: 'Outra (digitar)',
+};
+
+/** Abreviação exibida ao lado das quantidades (use formatarUnidade()). */
+export const UNIDADE_ITEM_SIGLA: Record<Exclude<UnidadeItem, 'outro'>, string> = {
+    unidade: 'un.',
+    pacote: 'pct.',
+    saco: 'sc.',
+    caixa: 'cx.',
+    kg: 'kg',
+    g: 'g',
+    l: 'L',
+    ml: 'mL',
+};
+
+/**
+ * Casas decimais das quantidades de cada unidade: contáveis só aceitam inteiros.
+ * Mesma tabela do backend (src/interface/item.ts); mantenha as duas iguais.
+ */
+export const CASAS_UNIDADE: Record<UnidadeItem, number> = {
+    unidade: 0, pacote: 0, saco: 0, caixa: 0,
+    kg: 3, g: 3, l: 3, ml: 3, outro: 3,
+};
+
 export interface Item {
     id: number;
     nome: string;
     categoria: CategoriaItem;
-    unidade: string;
+    unidade: UnidadeItem;
+    unidade_outra: string | null; // texto livre quando unidade = 'outro'
     localizacao: LocalizacaoItem;
     saldo: number; // calculado pela API a partir das movimentações (RF29)
     ativo: boolean;
@@ -151,7 +191,8 @@ export interface Item {
 export interface ItemInput {
     nome: string;
     categoria: CategoriaItem;
-    unidade: string;
+    unidade: UnidadeItem;
+    unidade_outra: string | null;
     localizacao: LocalizacaoItem;
 }
 

@@ -1,8 +1,8 @@
 import { IBaseProtocol } from 'pg-promise';
 import db from '../db/database';
 import {
-    CATEGORIAS_ITEM, CategoriaItem, Item, ItemCadastroInput, ItemInput, LOCALIZACOES_ITEM,
-    LocalizacaoItem, ResultadoExclusao
+    CASAS_UNIDADE, CATEGORIAS_ITEM, CategoriaItem, Item, ItemCadastroInput, ItemInput, LOCALIZACOES_ITEM,
+    LocalizacaoItem, ResultadoExclusao, UNIDADES_ITEM, UnidadeItem
 } from '../interface/item';
 import { AppError } from '../utils/app-error';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
@@ -17,6 +17,7 @@ const CAMPOS = `
     i.item_nome          AS nome,
     i.item_categoria     AS categoria,
     i.item_unidade       AS unidade,
+    i.item_unidade_outra AS unidade_outra,
     i.item_localizacao   AS localizacao,
     s.saldo::float8      AS saldo,
     i.item_ativo         AS ativo,
@@ -26,13 +27,37 @@ const CAMPOS = `
 // RF29: o saldo vem sempre das movimentações
 const FROM_ITEM = 'FROM item_item i JOIN vw_item_saldo s ON s.item_id = i.item_id';
 
-const NOME_MAX = 150;              // VARCHAR(150)
-const UNIDADE_MAX = 20;            // VARCHAR(20)
+const NOME_MAX = 150;                 // VARCHAR(150)
+const UNIDADE_OUTRA_MAX = 20;         // VARCHAR(20)
 const QUANTIDADE_MAX = 999999999.999; // NUMERIC(12,3): 9 dígitos inteiros e 3 casas
-const QUANTIDADE_CASAS = 3;
 const MOTIVO_SALDO_INICIAL = 'Saldo inicial';
 const MSG_DUPLICADA = 'Já existe um item com este nome';
 const MSG_NAO_ENCONTRADO = 'Item não encontrado';
+
+/** Unidade para mensagens e logs: o código da lista ('kg', 'pacote') ou o texto livre de 'outro'. */
+export function nomeUnidade(item: { unidade: UnidadeItem; unidade_outra: string | null }): string {
+    return item.unidade === 'outro' ? item.unidade_outra ?? 'outro' : item.unidade;
+}
+
+/** 12.5 → "12,5" (mensagens e logs). */
+export function formatarQuantidade(valor: number): string {
+    return valor.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+}
+
+/**
+ * Valida uma quantidade de inventário: decimal positivo (ou zero, com `permitirZero`) que cabe
+ * no NUMERIC(12,3) e respeita as casas da unidade (unidade, pacote, saco e caixa só aceitam inteiros).
+ * Use também nas movimentações (#10).
+ */
+export function validarQuantidade(
+    valor: unknown, campo: string, unidade: UnidadeItem, permitirZero = false
+): number {
+    const quantidade = validarDecimal(valor, campo, { max: QUANTIDADE_MAX, casas: 3, permitirZero });
+    if (CASAS_UNIDADE[unidade] === 0 && !Number.isInteger(quantidade)) {
+        throw new AppError(`O campo ${campo} deve ser um número inteiro para a unidade de medida "${unidade}"`);
+    }
+    return quantidade;
+}
 
 export class ItemService {
 
@@ -58,19 +83,17 @@ export class ItemService {
      */
     public async criar(dados: Partial<ItemCadastroInput>, idResponsavel: number, t: Conexao = db): Promise<Item> {
         const validado = this.validar(dados);
-        const quantidade = validarDecimal(dados.quantidade_inicial, 'Quantidade inicial', {
-            max: QUANTIDADE_MAX, casas: QUANTIDADE_CASAS, permitirZero: true
-        });
+        const quantidade = validarQuantidade(dados.quantidade_inicial, 'Quantidade inicial', validado.unidade, true);
 
         try {
             return await t.tx(async tx => {
                 await this.garantirUnicidade(tx, validado.nome);
 
                 const { id } = await tx.one(
-                    `INSERT INTO item_item (item_nome, item_categoria, item_unidade, item_localizacao)
-                     VALUES ($1, $2, $3, $4)
+                    `INSERT INTO item_item (item_nome, item_categoria, item_unidade, item_unidade_outra, item_localizacao)
+                     VALUES ($1, $2, $3, $4, $5)
                      RETURNING item_id AS id`,
-                    [validado.nome, validado.categoria, validado.unidade, validado.localizacao]
+                    [validado.nome, validado.categoria, validado.unidade, validado.unidade_outra, validado.localizacao]
                 );
 
                 if (quantidade > 0) {
@@ -96,19 +119,28 @@ export class ItemService {
         try {
             return await t.tx(async tx => {
                 // Checa a existência antes da unicidade para responder 404 (e não 409) a um item inexistente
-                const existe = await tx.oneOrNone(
+                const travado = await tx.oneOrNone(
                     'SELECT 1 FROM item_item WHERE item_id = $1 AND item_ativo FOR UPDATE',
                     [id]
                 );
-                if (!existe) throw new AppError(MSG_NAO_ENCONTRADO, 404);
+                if (!travado) throw new AppError(MSG_NAO_ENCONTRADO, 404);
                 await this.garantirUnicidade(tx, validado.nome, id);
+
+                // Unidade contável (pacote, unidade...) não comporta saldo fracionado (ex.: 12,345 kg)
+                const atual = (await this.buscarPorId(id, tx))!;
+                if (CASAS_UNIDADE[validado.unidade] === 0 && !Number.isInteger(atual.saldo)) {
+                    throw new AppError(
+                        `O saldo atual (${formatarQuantidade(atual.saldo)} ${nomeUnidade(atual)}) não é inteiro e não ` +
+                        `pode ser medido em "${validado.unidade}". Escolha outra unidade de medida.`
+                    );
+                }
 
                 await tx.none(
                     `UPDATE item_item
-                     SET item_nome = $2, item_categoria = $3, item_unidade = $4, item_localizacao = $5,
-                         item_atualizado_em = NOW()
+                     SET item_nome = $2, item_categoria = $3, item_unidade = $4, item_unidade_outra = $5,
+                         item_localizacao = $6, item_atualizado_em = NOW()
                      WHERE item_id = $1`,
-                    [id, validado.nome, validado.categoria, validado.unidade, validado.localizacao]
+                    [id, validado.nome, validado.categoria, validado.unidade, validado.unidade_outra, validado.localizacao]
                 );
                 return (await this.buscarPorId(id, tx))!;
             });
@@ -168,7 +200,14 @@ export class ItemService {
         if (!CATEGORIAS_ITEM.includes(dados.categoria as CategoriaItem)) {
             throw new AppError('Selecione a categoria do item');
         }
-        const unidade = validarTexto(dados.unidade, 'Unidade de medida', UNIDADE_MAX);
+        if (!UNIDADES_ITEM.includes(dados.unidade as UnidadeItem)) {
+            throw new AppError('Selecione a unidade de medida do item');
+        }
+        const unidade = dados.unidade as UnidadeItem;
+        // "Outro": a unidade é digitada livremente; nas demais, o texto livre é descartado
+        const unidadeOutra = unidade === 'outro'
+            ? validarTexto(dados.unidade_outra, 'Outra unidade de medida', UNIDADE_OUTRA_MAX)
+            : null;
         if (!LOCALIZACOES_ITEM.includes(dados.localizacao as LocalizacaoItem)) {
             throw new AppError('Selecione a localização do item');
         }
@@ -177,6 +216,7 @@ export class ItemService {
             nome,
             categoria: dados.categoria as CategoriaItem,
             unidade,
+            unidade_outra: unidadeOutra,
             localizacao: dados.localizacao as LocalizacaoItem,
         };
     }

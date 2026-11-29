@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
 import { Item } from '../interface/item';
-import { ItemService } from '../service/item.service';
+import { formatarQuantidade, ItemService, nomeUnidade } from '../service/item.service';
 import { LogService } from '../service/log.service';
 import { clientIp, parseId, responderErro } from '../utils/http';
 
-/** "12.5 kg" → "12,5 kg" (descrição do log). */
+/** "12,5 kg" (descrição do log). */
 function quantidade(item: Item): string {
-    return `${item.saldo.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${item.unidade}`;
+    return `${formatarQuantidade(item.saldo)} ${nomeUnidade(item)}`;
 }
 
 export class ItemController {
@@ -45,9 +45,9 @@ export class ItemController {
 
     public async criar(req: Request, res: Response): Promise<void> {
         try {
-            const { nome, categoria, unidade, localizacao, quantidade_inicial } = req.body;
+            const { nome, categoria, unidade, unidade_outra, localizacao, quantidade_inicial } = req.body;
             const item = await this.itemService.criar(
-                { nome, categoria, unidade, localizacao, quantidade_inicial },
+                { nome, categoria, unidade, unidade_outra, localizacao, quantidade_inicial },
                 req.idUsuario!
             );
 
@@ -69,15 +69,15 @@ export class ItemController {
     public async atualizar(req: Request, res: Response): Promise<void> {
         try {
             const id = parseId(req.params.id);
-            const { nome, categoria, unidade, localizacao } = req.body;
-            const item = await this.itemService.atualizar(id, { nome, categoria, unidade, localizacao });
+            const { nome, categoria, unidade, unidade_outra, localizacao } = req.body;
+            const item = await this.itemService.atualizar(id, { nome, categoria, unidade, unidade_outra, localizacao });
 
             await this.logService.registrar({
                 idUsuario: req.idUsuario!,
                 acao: 'EDITAR_ITEM',
                 entidade: 'item',
                 entidadeId: id,
-                descricao: `Item "${item.nome}" atualizado (${item.categoria}, ${item.localizacao}, unidade ${item.unidade})`,
+                descricao: `Item "${item.nome}" atualizado (${item.categoria}, ${item.localizacao}, unidade ${nomeUnidade(item)})`,
                 ip: clientIp(req)
             });
 

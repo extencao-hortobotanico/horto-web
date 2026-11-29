@@ -10,7 +10,7 @@ import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { itemService } from '../services/itemService';
 import { CATEGORIA_ITEM_LABEL, Item, LOCALIZACAO_ITEM_LABEL } from '../types';
-import { formatarQuantidade } from '../utils/formatadores';
+import { formatarQuantidade, formatarUnidade } from '../utils/formatadores';
 
 /** Itens do inventário (todos os usuários) com edição e exclusão para o administrador. */
 const Itens: React.FC = () => {
@@ -103,7 +103,7 @@ const Itens: React.FC = () => {
                                     <td>{CATEGORIA_ITEM_LABEL[i.categoria]}</td>
                                     <td>{LOCALIZACAO_ITEM_LABEL[i.localizacao]}</td>
                                     <td className="text-end text-nowrap">
-                                        {formatarQuantidade(i.saldo)} <span className="text-muted">{i.unidade}</span>
+                                        {formatarQuantidade(i.saldo)} <span className="text-muted">{formatarUnidade(i)}</span>
                                     </td>
                                     <AdminOnly>
                                         <td className="text-end text-nowrap">
