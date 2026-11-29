@@ -1,12 +1,14 @@
 import { IBaseProtocol } from 'pg-promise';
 import db from '../db/database';
 import {
-    CASAS_UNIDADE, CATEGORIAS_ITEM, CategoriaItem, Item, ItemCadastroInput, ItemInput, LOCALIZACOES_ITEM,
-    LocalizacaoItem, ResultadoExclusao, UNIDADES_ITEM, UnidadeItem
+    CASAS_UNIDADE, CATEGORIAS_ITEM, CategoriaItem, FiltroItens, Item, ItemCadastroInput, ItemEdicaoInput,
+    LOCALIZACOES_ITEM, LocalizacaoItem, Movimentacao, MovimentacaoInput, ResultadoExclusao, TIPOS_MOVIMENTACAO,
+    TipoMovimentacao, UNIDADES_ITEM, UnidadeItem
 } from '../interface/item';
 import { AppError } from '../utils/app-error';
+import { formatarData, validarData } from '../utils/data';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
-import { validarDecimal, validarTexto } from '../utils/validacao';
+import { validarDecimal, validarTexto, validarTextoLongo } from '../utils/validacao';
 
 /** Conexão do pg-promise: o banco ou uma transação já aberta (ex.: quando outra operação precisar criar ou alterar itens na mesma transação). */
 type Conexao = IBaseProtocol<unknown>;
@@ -31,6 +33,7 @@ const NOME_MAX = 150;                 // VARCHAR(150)
 const UNIDADE_OUTRA_MAX = 20;         // VARCHAR(20)
 const QUANTIDADE_MAX = 999999999.999; // NUMERIC(12,3): 9 dígitos inteiros e 3 casas
 const MOTIVO_SALDO_INICIAL = 'Saldo inicial';
+const MOTIVO_MAX = 1000;              // CHECK de moin_motivo
 const MSG_DUPLICADA = 'Já existe um item com este nome';
 const MSG_NAO_ENCONTRADO = 'Item não encontrado';
 
@@ -82,13 +85,168 @@ export function validarQuantidade(
 
 export class ItemService {
 
-    /** Lista os itens ativos com o saldo atual (os desativados são tratados como excluídos). */
-    public async listar(): Promise<Item[]> {
+    /**
+     * RF30: itens ativos com o saldo atual, com busca por nome e filtros de categoria e localização.
+     * Os desativados são tratados como excluídos.
+     */
+    public async listar(filtro: FiltroItens = {}): Promise<Item[]> {
+        // % e _ digitados são buscados literalmente
+        const busca = filtro.busca ? `%${filtro.busca.replace(/[\\%_]/g, '\\$&')}%` : null;
         return db.any(
             `SELECT ${CAMPOS}
              ${FROM_ITEM}
              WHERE i.item_ativo
-             ORDER BY i.item_nome COLLATE ordem_natural`
+               AND ($1::text IS NULL OR i.item_nome ILIKE $1)
+               AND ($2::text IS NULL OR i.item_categoria = $2)
+               AND ($3::text IS NULL OR i.item_localizacao = $3)
+             ORDER BY i.item_nome COLLATE ordem_natural`,
+            [busca, filtro.categoria ?? null, filtro.localizacao ?? null]
+        );
+    }
+
+    /** Valida os filtros da listagem (query string). */
+    public validarFiltro(query: Record<string, unknown>): FiltroItens {
+        const filtro: FiltroItens = {};
+        const busca = typeof query.busca === 'string' ? query.busca.trim().slice(0, NOME_MAX) : '';
+        if (busca) filtro.busca = busca;
+        if (query.categoria) {
+            if (!CATEGORIAS_ITEM.includes(query.categoria as CategoriaItem)) throw new AppError('Filtro de categoria inválido');
+            filtro.categoria = query.categoria as CategoriaItem;
+        }
+        if (query.localizacao) filtro.localizacao = this.validarLocalizacao(query.localizacao, 'Filtro de localização inválido');
+        return filtro;
+    }
+
+    /**
+     * RF28: registra uma entrada, saída, ajuste ou transferência, com data, quantidade, responsável e motivo.
+     * - Saídas e ajustes negativos não podem deixar o saldo negativo.
+     * - A transferência move o item inteiro: grava origem (o local atual), destino e o saldo como
+     *   quantidade movida, atualiza a localização do item e não altera o saldo.
+     *
+     * A linha do item fica travada (FOR UPDATE) entre a leitura do saldo e o INSERT: duas saídas
+     * simultâneas não passam juntas pela checagem. A exclusão do item usa a mesma trava.
+     */
+    public async registrarMovimentacao(
+        itemId: number, dados: Partial<MovimentacaoInput>, idResponsavel: number, t: Conexao = db
+    ): Promise<{ item: Item; movimentacao: { tipo: TipoMovimentacao; quantidade: number; saldoAnterior: number } }> {
+        if (!TIPOS_MOVIMENTACAO.includes(dados.tipo as TipoMovimentacao)) {
+            throw new AppError('Selecione o tipo de movimentação');
+        }
+        const tipo = dados.tipo as TipoMovimentacao;
+        const motivo = validarTextoLongo(dados.motivo, 'Motivo', { max: MOTIVO_MAX });
+
+        return t.tx(async tx => {
+            const travado = await tx.oneOrNone(
+                `SELECT item_criado_em::date::text AS criado_em FROM item_item
+                 WHERE item_id = $1 AND item_ativo FOR UPDATE`,
+                [itemId]
+            );
+            if (!travado) throw new AppError(MSG_NAO_ENCONTRADO, 404);
+            const item = (await this.buscarPorId(itemId, tx))!;
+
+            const data = validarData(dados.data, 'Data da movimentação', {
+                minima: travado.criado_em, descricaoMinima: 'ao cadastro do item'
+            });
+
+            let quantidade: number;     // como gravada na movimentação
+            let efeito = 0;             // efeito no saldo
+            let origem: LocalizacaoItem | null = null;
+            let destino: LocalizacaoItem | null = null;
+
+            if (tipo === 'transferencia') {
+                destino = this.validarLocalizacao(dados.local_destino, 'Selecione o local de destino');
+                if (destino === item.localizacao) throw new AppError('O item já está neste local');
+                origem = item.localizacao;
+                quantidade = item.saldo;
+            } else {
+                const valor = validarQuantidade(dados.quantidade, 'Quantidade', item.unidade);
+                if (tipo === 'ajuste' && dados.sentido !== 'aumento' && dados.sentido !== 'reducao') {
+                    throw new AppError('Informe se o ajuste aumenta ou reduz o saldo');
+                }
+                const reduz = tipo === 'saida' || (tipo === 'ajuste' && dados.sentido === 'reducao');
+                efeito = reduz ? -valor : valor;
+                quantidade = tipo === 'ajuste' ? efeito : valor;
+            }
+
+            // Contas em milésimos (3 casas do NUMERIC), sem erro de ponto flutuante
+            const saldoNovo = (Math.round(item.saldo * 1000) + Math.round(efeito * 1000)) / 1000;
+            if (saldoNovo < 0) {
+                throw new AppError(
+                    `Saldo insuficiente: o saldo atual é ${formatarQuantidade(item.saldo)} ${nomeUnidade(item)}`
+                );
+            }
+            if (saldoNovo > QUANTIDADE_MAX) {
+                throw new AppError(`O saldo do item não pode passar de ${formatarQuantidade(QUANTIDADE_MAX)}`);
+            }
+
+            await tx.none(
+                `INSERT INTO moin_movimentacao_inventario
+                    (moin_item_id, moin_tipo, moin_quantidade, moin_local_origem, moin_local_destino,
+                     moin_data, moin_motivo, moin_usua_id)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [itemId, tipo, quantidade, origem, destino, data, motivo, idResponsavel]
+            );
+
+            // Com data retroativa, o saldo final pode estar certo e ainda assim ficar negativo no meio do
+            // histórico (ex.: saída lançada antes de uma entrada). Confere o saldo acumulado em cada data.
+            const negativo = await tx.oneOrNone(
+                `SELECT data FROM (
+                     SELECT m.moin_data::text AS data, SUM(CASE m.moin_tipo
+                                WHEN 'entrada' THEN m.moin_quantidade
+                                WHEN 'saida'   THEN -m.moin_quantidade
+                                WHEN 'ajuste'  THEN m.moin_quantidade
+                                ELSE 0 END) OVER (ORDER BY m.moin_data, m.moin_id) AS saldo
+                     FROM moin_movimentacao_inventario m WHERE m.moin_item_id = $1
+                 ) h WHERE saldo < 0 ORDER BY data LIMIT 1`,
+                [itemId]
+            );
+            if (negativo) {
+                throw new AppError(
+                    `Com esta data, o saldo ficaria negativo em ${formatarData(negativo.data)}. ` +
+                    'Confira a data ou registre antes a entrada correspondente.'
+                );
+            }
+
+            await tx.none(
+                `UPDATE item_item SET item_localizacao = COALESCE($2, item_localizacao), item_atualizado_em = NOW()
+                 WHERE item_id = $1`,
+                [itemId, destino]
+            );
+
+            return {
+                item: (await this.buscarPorId(itemId, tx))!,
+                movimentacao: { tipo, quantidade, saldoAnterior: item.saldo },
+            };
+        });
+    }
+
+    /**
+     * RF31: histórico completo de movimentações do item, da mais recente para a mais antiga,
+     * com o saldo depois de cada uma. Também atende itens desativados (histórico preservado).
+     */
+    public async historico(itemId: number): Promise<Movimentacao[] | null> {
+        const existe = await db.oneOrNone('SELECT 1 FROM item_item WHERE item_id = $1', [itemId]);
+        if (!existe) return null;
+
+        return db.any(
+            `SELECT h.* FROM (
+                 SELECT m.moin_id AS id, m.moin_tipo AS tipo, m.moin_quantidade::float8 AS quantidade,
+                        e.efeito::float8 AS efeito,
+                        SUM(e.efeito) OVER (ORDER BY m.moin_data, m.moin_id)::float8 AS saldo_apos,
+                        m.moin_local_origem AS local_origem, m.moin_local_destino AS local_destino,
+                        m.moin_data::text AS data, m.moin_motivo AS motivo, m.moin_inicial AS inicial,
+                        u.usua_nome AS responsavel, m.moin_criado_em AS criado_em
+                 FROM moin_movimentacao_inventario m
+                 CROSS JOIN LATERAL (SELECT CASE m.moin_tipo
+                                         WHEN 'entrada' THEN m.moin_quantidade
+                                         WHEN 'saida'   THEN -m.moin_quantidade
+                                         WHEN 'ajuste'  THEN m.moin_quantidade
+                                         ELSE 0 END AS efeito) e
+                 LEFT JOIN usua_usuario u ON u.usua_id = m.moin_usua_id
+                 WHERE m.moin_item_id = $1
+             ) h
+             ORDER BY h.data DESC, h.id DESC`,
+            [itemId]
         );
     }
 
@@ -103,7 +261,7 @@ export class ItemService {
      * Aceita uma transação já aberta (`t`); nesse caso roda num SAVEPOINT dela.
      */
     public async criar(dados: Partial<ItemCadastroInput>, idResponsavel: number, t: Conexao = db): Promise<Item> {
-        const validado = this.validar(dados);
+        const validado = { ...this.validar(dados), localizacao: this.validarLocalizacao(dados.localizacao) };
         const quantidade = validarQuantidade(dados.quantidade_inicial, 'Quantidade inicial', validado.unidade, true);
 
         try {
@@ -133,8 +291,11 @@ export class ItemService {
         }
     }
 
-    /** Altera os dados do item. O saldo não é editável: muda apenas por movimentações (#10). */
-    public async atualizar(id: number, dados: Partial<ItemInput>, t: Conexao = db): Promise<Item> {
+    /**
+     * Altera nome, categoria e unidade. O saldo muda só por movimentações, e a localização só por
+     * transferência (RF28), para toda troca de local ficar no histórico.
+     */
+    public async atualizar(id: number, dados: Partial<ItemEdicaoInput>, t: Conexao = db): Promise<Item> {
         const validado = this.validar(dados);
 
         try {
@@ -159,9 +320,9 @@ export class ItemService {
                 await tx.none(
                     `UPDATE item_item
                      SET item_nome = $2, item_categoria = $3, item_unidade = $4, item_unidade_outra = $5,
-                         item_localizacao = $6, item_atualizado_em = NOW()
+                         item_atualizado_em = NOW()
                      WHERE item_id = $1`,
-                    [id, validado.nome, validado.categoria, validado.unidade, validado.unidade_outra, validado.localizacao]
+                    [id, validado.nome, validado.categoria, validado.unidade, validado.unidade_outra]
                 );
                 return (await this.buscarPorId(id, tx))!;
             });
@@ -215,7 +376,7 @@ export class ItemService {
         });
     }
 
-    private validar(dados: Partial<ItemInput>): ItemInput {
+    private validar(dados: Partial<ItemEdicaoInput>): ItemEdicaoInput {
         const nome = validarTexto(dados.nome, 'Nome', NOME_MAX);
 
         if (!CATEGORIAS_ITEM.includes(dados.categoria as CategoriaItem)) {
@@ -235,17 +396,12 @@ export class ItemService {
                 `A unidade "${unidadeOutra}" já existe na lista: selecione "${UNIDADE_LABEL[daLista]}" em vez de "Outra"`
             );
         }
-        if (!LOCALIZACOES_ITEM.includes(dados.localizacao as LocalizacaoItem)) {
-            throw new AppError('Selecione a localização do item');
-        }
+        return { nome, categoria: dados.categoria as CategoriaItem, unidade, unidade_outra: unidadeOutra };
+    }
 
-        return {
-            nome,
-            categoria: dados.categoria as CategoriaItem,
-            unidade,
-            unidade_outra: unidadeOutra,
-            localizacao: dados.localizacao as LocalizacaoItem,
-        };
+    private validarLocalizacao(valor: unknown, mensagem = 'Selecione a localização do item'): LocalizacaoItem {
+        if (!LOCALIZACOES_ITEM.includes(valor as LocalizacaoItem)) throw new AppError(mensagem);
+        return valor as LocalizacaoItem;
     }
 
     /** Checagem antecipada para uma mensagem clara; o índice único do banco é a garantia final. */

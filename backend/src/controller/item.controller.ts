@@ -18,9 +18,10 @@ export class ItemController {
         this.logService = new LogService();
     }
 
-    public async listar(_req: Request, res: Response): Promise<void> {
+    /** RF30: ?busca=&categoria=&localizacao= */
+    public async listar(req: Request, res: Response): Promise<void> {
         try {
-            const itens = await this.itemService.listar();
+            const itens = await this.itemService.listar(this.itemService.validarFiltro(req.query));
             res.status(200).json({ success: true, data: itens, message: 'Itens encontrados com sucesso' });
         } catch (error) {
             responderErro(res, error, 'Erro ao buscar itens');
@@ -69,21 +70,65 @@ export class ItemController {
     public async atualizar(req: Request, res: Response): Promise<void> {
         try {
             const id = parseId(req.params.id);
-            const { nome, categoria, unidade, unidade_outra, localizacao } = req.body;
-            const item = await this.itemService.atualizar(id, { nome, categoria, unidade, unidade_outra, localizacao });
+            const { nome, categoria, unidade, unidade_outra } = req.body;
+            const item = await this.itemService.atualizar(id, { nome, categoria, unidade, unidade_outra });
 
             await this.logService.registrar({
                 idUsuario: req.idUsuario!,
                 acao: 'EDITAR_ITEM',
                 entidade: 'item',
                 entidadeId: id,
-                descricao: `Item "${item.nome}" atualizado (${item.categoria}, ${item.localizacao}, unidade ${nomeUnidade(item)})`,
+                descricao: `Item "${item.nome}" atualizado (${item.categoria}, unidade ${nomeUnidade(item)})`,
                 ip: clientIp(req)
             });
 
             res.status(200).json({ success: true, data: item, message: 'Item atualizado com sucesso' });
         } catch (error) {
             responderErro(res, error, 'Erro ao atualizar item');
+        }
+    }
+
+    /** RF31 */
+    public async historico(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const movimentacoes = await this.itemService.historico(id);
+            if (!movimentacoes) {
+                res.status(404).json({ success: false, message: 'Item não encontrado' });
+                return;
+            }
+            res.status(200).json({ success: true, data: movimentacoes, message: 'Histórico encontrado com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao buscar histórico do item');
+        }
+    }
+
+    /** RF28 */
+    public async movimentar(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const { tipo, sentido, quantidade: qtd, local_destino, data, motivo } = req.body;
+            const { item, movimentacao } = await this.itemService.registrarMovimentacao(
+                id, { tipo, sentido, quantidade: qtd, local_destino, data, motivo }, req.idUsuario!
+            );
+            const unidade = nomeUnidade(item);
+            const descricao = movimentacao.tipo === 'transferencia'
+                ? `transferido para ${item.localizacao} (${quantidade(item)})`
+                : `${movimentacao.tipo} de ${formatarQuantidade(movimentacao.quantidade)} ${unidade} ` +
+                  `(saldo ${formatarQuantidade(movimentacao.saldoAnterior)} → ${quantidade(item)})`;
+
+            await this.logService.registrar({
+                idUsuario: req.idUsuario!,
+                acao: 'MOVIMENTAR_ITEM',
+                entidade: 'item',
+                entidadeId: id,
+                descricao: `Item "${item.nome}": ${descricao}; motivo: ${String(motivo).trim()}`,
+                ip: clientIp(req)
+            });
+
+            res.status(201).json({ success: true, data: item, message: 'Movimentação registrada com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao registrar movimentação');
         }
     }
 

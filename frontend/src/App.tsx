@@ -23,6 +23,7 @@ import ItemForm from './pages/ItemForm'
 import Semeaduras from './pages/Semeaduras'
 import SemeaduraForm from './pages/SemeaduraForm'
 import SemeaduraDetalhe from './pages/SemeaduraDetalhe'
+import ItemDetalhe from './pages/ItemDetalhe'
 
 function App() {
     return (
@@ -52,6 +53,7 @@ function App() {
                 {/* Inventário — leitura para todos, cadastro e edição para o administrador */}
                 <Route path="inventario"            element={<Itens />} />
                 <Route path="inventario/novo"       element={<AdminRoute><ItemForm /></AdminRoute>} />
+                <Route path="inventario/:id"        element={<ItemDetalhe />} />
                 <Route path="inventario/:id/editar" element={<AdminRoute><ItemForm /></AdminRoute>} />
                 <Route path="especies/:id"        element={<EspecieDetalhe />} />
                 <Route path="especies/:id/editar" element={<AdminRoute><EspecieForm /></AdminRoute>} />
