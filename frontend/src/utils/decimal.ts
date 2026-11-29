@@ -11,9 +11,11 @@
 export function sanitizarDecimal(valor: string, casas = 2, digitosInteiros = 9): string {
     const limpo = valor.replace(/[^\d.,]/g, '');
     const posSeparador = limpo.search(/[.,]/);
-    if (posSeparador === -1 || casas === 0) return limpo.replace(/[.,]/g, '').slice(0, digitosInteiros);
+    if (posSeparador === -1) return limpo.slice(0, digitosInteiros);
 
     const inteiro = limpo.slice(0, posSeparador).slice(0, digitosInteiros);
+    // Sem casas decimais (ex.: pacotes), descarta o que vem depois do separador: "1,5" → "1", nunca "15"
+    if (casas === 0) return inteiro;
     const decimais = limpo.slice(posSeparador + 1).replace(/[.,]/g, '').slice(0, casas);
     return `${inteiro}${limpo[posSeparador]}${decimais}`;
 }

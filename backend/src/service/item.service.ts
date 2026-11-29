@@ -34,6 +34,27 @@ const MOTIVO_SALDO_INICIAL = 'Saldo inicial';
 const MSG_DUPLICADA = 'Já existe um item com este nome';
 const MSG_NAO_ENCONTRADO = 'Item não encontrado';
 
+/**
+ * Nomes e abreviações das unidades da lista, para recusar "Outra" com uma delas digitada
+ * (ex.: "kg" ou "pacotes"): manteria a bagunça que a lista evita e escaparia da regra de inteiros.
+ */
+const UNIDADE_POR_NOME: Record<string, Exclude<UnidadeItem, 'outro'>> = {
+    unidade: 'unidade', unidades: 'unidade', un: 'unidade', und: 'unidade',
+    pacote: 'pacote', pacotes: 'pacote', pct: 'pacote',
+    saco: 'saco', sacos: 'saco', sc: 'saco',
+    caixa: 'caixa', caixas: 'caixa', cx: 'caixa',
+    kg: 'kg', kgs: 'kg', quilo: 'kg', quilos: 'kg', quilograma: 'kg', quilogramas: 'kg',
+    g: 'g', grama: 'g', gramas: 'g',
+    l: 'l', litro: 'l', litros: 'l',
+    ml: 'ml', mililitro: 'ml', mililitros: 'ml',
+};
+
+/** Nome da unidade como aparece no seletor do formulário (UNIDADE_ITEM_LABEL do frontend). */
+const UNIDADE_LABEL: Record<Exclude<UnidadeItem, 'outro'>, string> = {
+    unidade: 'Unidade (un.)', pacote: 'Pacote (pct.)', saco: 'Saco (sc.)', caixa: 'Caixa (cx.)',
+    kg: 'Quilograma (kg)', g: 'Grama (g)', l: 'Litro (L)', ml: 'Mililitro (mL)',
+};
+
 /** Unidade para mensagens e logs: o código da lista ('kg', 'pacote') ou o texto livre de 'outro'. */
 export function nomeUnidade(item: { unidade: UnidadeItem; unidade_outra: string | null }): string {
     return item.unidade === 'outro' ? item.unidade_outra ?? 'outro' : item.unidade;
@@ -208,6 +229,12 @@ export class ItemService {
         const unidadeOutra = unidade === 'outro'
             ? validarTexto(dados.unidade_outra, 'Outra unidade de medida', UNIDADE_OUTRA_MAX)
             : null;
+        const daLista = unidadeOutra && UNIDADE_POR_NOME[unidadeOutra.toLowerCase().replace(/\.$/, '')];
+        if (daLista) {
+            throw new AppError(
+                `A unidade "${unidadeOutra}" já existe na lista: selecione "${UNIDADE_LABEL[daLista]}" em vez de "Outra"`
+            );
+        }
         if (!LOCALIZACOES_ITEM.includes(dados.localizacao as LocalizacaoItem)) {
             throw new AppError('Selecione a localização do item');
         }
