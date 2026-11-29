@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Form, Row, Spinner } from 'react-bootstrap';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faTrash, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import CampoDecimal from '../components/CampoDecimal';
@@ -29,7 +29,9 @@ const SemeaduraForm: React.FC = () => {
     const toast = useToast();
     const proximaChave = useRef(1);
     const [data, setData] = useState(hoje());
-    const [estufaId, setEstufaId] = useState('');
+    // Aberto a partir de uma estufa (?estufa_id=): já vem selecionada
+    const [params] = useSearchParams();
+    const [estufaId, setEstufaId] = useState(params.get('estufa_id') ?? '');
     const [linhas, setLinhas] = useState<LinhaEspecie[]>([{ chave: 0, especie_id: '', quantidade: '' }]);
     const [estufas, setEstufas] = useState<Estufa[]>([]);
     const [especies, setEspecies] = useState<Especie[]>([]);
@@ -41,7 +43,10 @@ const SemeaduraForm: React.FC = () => {
     useEffect(() => {
         Promise.all([estufaService.listar(), especieService.listar()])
             .then(([resEstufas, resEspecies]) => {
-                setEstufas(resEstufas.data.data ?? []);
+                const lista = resEstufas.data.data ?? [];
+                setEstufas(lista);
+                // Ignora um ?estufa_id= de estufa excluída ou inexistente
+                setEstufaId(atual => (lista.some(e => String(e.id) === atual) ? atual : ''));
                 setEspecies(resEspecies.data.data ?? []);
             })
             .catch(err => setErroCarregamento(mensagemErro(err, 'Erro ao carregar estufas e espécies')))

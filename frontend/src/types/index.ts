@@ -44,6 +44,8 @@ export interface Estufa {
     comprimento: number; // metros
     largura: number;     // metros
     area: number;        // m², calculada pela API
+    total_plantas: number;     // RF03: soma das semeaduras ativas
+    semeaduras_ativas: number;
     ativo: boolean;
     criado_em: string;
     atualizado_em: string | null;
@@ -342,4 +344,12 @@ export interface Condicao {
     foto_url: string | null;
     responsavel: string | null;
     criado_em: string;
+}
+
+/** RF05: total de cada espécie nas semeaduras ativas da estufa. */
+export interface TotalEspecieEstufa {
+    especie_id: number;
+    nome_popular: string;
+    nome_cientifico: string | null;
+    total: number;
 }

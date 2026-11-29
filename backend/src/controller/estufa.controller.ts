@@ -37,6 +37,21 @@ export class EstufaController {
         }
     }
 
+    /** RF05 */
+    public async conteudo(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const conteudo = await this.estufaService.conteudo(id);
+            if (!conteudo) {
+                res.status(404).json({ success: false, message: 'Estufa não encontrada' });
+                return;
+            }
+            res.status(200).json({ success: true, data: conteudo, message: 'Conteúdo da estufa encontrado com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao buscar o conteúdo da estufa');
+        }
+    }
+
     public async criar(req: Request, res: Response): Promise<void> {
         try {
             const { identificacao, comprimento, largura } = req.body;
