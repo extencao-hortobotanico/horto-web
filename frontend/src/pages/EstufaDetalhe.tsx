@@ -131,7 +131,7 @@ const EstufaDetalhe: React.FC = () => {
                         <p className="text-muted mb-0">Nenhuma semeadura ativa nesta estufa.</p>
                     ) : (
                         <div className="table-responsive">
-                            <Table size="sm" hover className="mb-0">
+                            <Table size="sm" hover className="mb-0 tabela-cartoes">
                                 <thead>
                                     <tr>
                                         <th>Data</th>
@@ -143,10 +143,10 @@ const EstufaDetalhe: React.FC = () => {
                                 <tbody>
                                     {semeaduras.map(s => (
                                         <tr key={s.id}>
-                                            <td className="text-nowrap">
+                                            <td className="text-nowrap cartao-titulo">
                                                 <Link to={`/semeaduras/${s.id}`} className="fw-medium">{formatarData(s.data)}</Link>
                                             </td>
-                                            <td>
+                                            <td data-label="Espécies">
                                                 {s.especies.map(e => (
                                                     <div key={e.id}>
                                                         {e.nome_popular}{' '}
@@ -154,8 +154,8 @@ const EstufaDetalhe: React.FC = () => {
                                                     </div>
                                                 ))}
                                             </td>
-                                            <td className="text-end">{formatarInteiro(s.total_atual)}</td>
-                                            <td><CondicaoBadge condicao={s.condicao_atual} comData /></td>
+                                            <td className="text-end" data-label="Plantas">{formatarInteiro(s.total_atual)}</td>
+                                            <td data-label="Condição"><CondicaoBadge condicao={s.condicao_atual} comData /></td>
                                         </tr>
                                     ))}
                                 </tbody>

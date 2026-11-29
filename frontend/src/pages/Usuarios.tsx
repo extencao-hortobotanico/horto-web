@@ -94,7 +94,7 @@ const Usuarios: React.FC = () => {
                 <div className="text-center py-5"><Spinner animation="border" /></div>
             ) : (
                 <div className="table-card">
-                    <Table hover responsive className="mb-0">
+                    <Table hover responsive className="mb-0 tabela-cartoes">
                         <thead>
                             <tr>
                                 <th>Nome</th>
@@ -117,19 +117,19 @@ const Usuarios: React.FC = () => {
                                 const ehVoce = u.id === usuarioLogado?.id;
                                 return (
                                     <tr key={u.id}>
-                                        <td>
+                                        <td className="cartao-titulo">
                                             {u.nome}
                                             {ehVoce && <span className="text-muted small ms-1">(você)</span>}
                                         </td>
-                                        <td>{u.login}</td>
-                                        <td className="text-nowrap">{formatarWhatsapp(u.whatsapp)}</td>
-                                        <td>{TIPO_USUARIO_LABEL[u.tipo]}</td>
-                                        <td>
+                                        <td data-label="Usuário">{u.login}</td>
+                                        <td className="text-nowrap" data-label="WhatsApp">{formatarWhatsapp(u.whatsapp)}</td>
+                                        <td data-label="Perfil">{TIPO_USUARIO_LABEL[u.tipo]}</td>
+                                        <td data-label="Status">
                                             <Badge bg={u.ativo ? 'success' : 'secondary'}>
                                                 {u.ativo ? 'Ativo' : 'Inativo'}
                                             </Badge>
                                         </td>
-                                        <td className="text-end text-nowrap">
+                                        <td className="text-end text-nowrap cartao-acoes">
                                             <Link
                                                 to={`/usuarios/${u.id}/editar`}
                                                 className="btn btn-sm btn-outline-secondary me-2"

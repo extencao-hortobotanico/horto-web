@@ -477,3 +477,73 @@
     height: 100%;
     cursor: zoom-in;
 }
+
+/*
+ * RF56: listas em cartões no celular. Na tabela, use className="tabela-cartoes" e, em cada <td>,
+ * data-label="Rótulo" (o rótulo aparece antes do valor). A primeira célula com "cartao-titulo"
+ * vira o título do cartão; a célula de botões com "cartao-acoes" fica embaixo, alinhada à direita.
+ */
+@media (max-width: 767.98px) {
+    .tabela-cartoes thead {
+        display: none;
+    }
+
+    .tabela-cartoes,
+    .tabela-cartoes tbody,
+    .tabela-cartoes tfoot,
+    .tabela-cartoes tr,
+    .tabela-cartoes td {
+        display: block;
+        width: 100%;
+    }
+
+    .tabela-cartoes tr {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .tabela-cartoes > :not(caption) > * > * {
+        border-bottom: none;
+        box-shadow: none;
+        padding: 2px 0;
+        text-align: left !important;
+    }
+
+    .tabela-cartoes td[data-label]::before {
+        content: attr(data-label) ':';
+        display: inline-block;
+        margin-right: 6px;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .tabela-cartoes td.cartao-titulo {
+        font-size: 16px;
+        padding-bottom: 6px;
+    }
+
+    .tabela-cartoes td.cartao-acoes {
+        padding-top: 8px;
+        text-align: right !important;
+    }
+
+    /* Linha "sem registros" e rodapé de totais: sem rótulos */
+    .tabela-cartoes td[colspan] {
+        text-align: center !important;
+    }
+
+    .tabela-cartoes tfoot td:empty {
+        display: none;
+    }
+}
+
+/* RF57: botões pequenos das listas com área de toque confortável no celular */
+@media (pointer: coarse) {
+    .tabela-cartoes .btn-sm,
+    .galeria-item,
+    .foto-excluir {
+        min-height: 40px;
+        min-width: 40px;
+    }
+}

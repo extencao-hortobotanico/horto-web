@@ -94,7 +94,7 @@ const ItemDetalhe: React.FC = () => {
                         <p className="text-muted mb-0">Nenhuma movimentação registrada.</p>
                     ) : (
                         <div className="table-responsive">
-                            <Table size="sm" className="mb-0">
+                            <Table size="sm" className="mb-0 tabela-cartoes">
                                 <thead>
                                     <tr>
                                         <th>Data</th>
@@ -108,8 +108,8 @@ const ItemDetalhe: React.FC = () => {
                                 <tbody>
                                     {movimentacoes.map(m => (
                                         <tr key={m.id}>
-                                            <td className="text-nowrap">{formatarData(m.data)}</td>
-                                            <td className="text-nowrap">
+                                            <td className="text-nowrap cartao-titulo">{formatarData(m.data)}</td>
+                                            <td className="text-nowrap" data-label="Tipo">
                                                 {TIPO_MOVIMENTACAO_LABEL[m.tipo]}
                                                 {m.inicial && <Badge bg="light" text="dark" className="ms-1">inicial</Badge>}
                                                 {m.tipo === 'transferencia' && m.local_origem && m.local_destino && (
@@ -118,12 +118,12 @@ const ItemDetalhe: React.FC = () => {
                                                     </div>
                                                 )}
                                             </td>
-                                            <td className={`text-end text-nowrap ${m.efeito < 0 ? 'text-danger' : m.efeito > 0 ? 'text-success' : ''}`}>
+                                            <td data-label="Quantidade" className={`text-end text-nowrap ${m.efeito < 0 ? 'text-danger' : m.efeito > 0 ? 'text-success' : ''}`}>
                                                 {formatarEfeito(m)}
                                             </td>
-                                            <td className="text-end text-nowrap">{formatarQuantidade(m.saldo_apos)}</td>
-                                            <td className="texto-longo">{m.motivo}</td>
-                                            <td>{m.responsavel ?? '—'}</td>
+                                            <td className="text-end text-nowrap" data-label="Saldo">{formatarQuantidade(m.saldo_apos)}</td>
+                                            <td className="texto-longo" data-label="Motivo">{m.motivo}</td>
+                                            <td data-label="Responsável">{m.responsavel ?? '—'}</td>
                                         </tr>
                                     ))}
                                 </tbody>

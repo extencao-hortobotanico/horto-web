@@ -205,7 +205,7 @@ const SemeaduraDetalhe: React.FC = () => {
                 <Card.Body>
                     <h2 className="mb-3">Histórico</h2>
                     <div className="table-responsive">
-                        <Table className="mb-0" size="sm">
+                        <Table className="mb-0 tabela-cartoes" size="sm">
                             <thead>
                                 <tr>
                                     <th>Data</th>
@@ -217,10 +217,10 @@ const SemeaduraDetalhe: React.FC = () => {
                             <tbody>
                                 {historico.map((e, i) => (
                                     <tr key={i}>
-                                        <td className="text-nowrap">{formatarData(e.data)}</td>
-                                        <td className="text-nowrap">{TIPO_EVENTO_LABEL[e.tipo]}</td>
-                                        <td>{descreverEvento(e)}</td>
-                                        <td>{e.responsavel ?? '—'}</td>
+                                        <td className="text-nowrap cartao-titulo">{formatarData(e.data)}</td>
+                                        <td className="text-nowrap" data-label="Registro">{TIPO_EVENTO_LABEL[e.tipo]}</td>
+                                        <td data-label="Detalhes">{descreverEvento(e)}</td>
+                                        <td data-label="Responsável">{e.responsavel ?? '—'}</td>
                                     </tr>
                                 ))}
                             </tbody>

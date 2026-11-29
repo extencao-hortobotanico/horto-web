@@ -286,6 +286,10 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 **Telas**
 - Formulário de edição: se o carregamento falhar (404, registro excluído), mostre só o erro e um link de volta, nunca o formulário vazio.
 - Valores calculados pelo banco aparecem como prévia no formulário, com a mesma conta do banco.
+- **Celular primeiro** (o sistema é usado em campo, pelo celular): confira toda tela em 360 px de largura.
+  - Listas e tabelas com 4 colunas ou mais: `className="tabela-cartoes"` na `<Table>`, `data-label="Rótulo"` em cada `<td>`, `cartao-titulo` na primeira célula e `cartao-acoes` na dos botões. No celular, cada linha vira um cartão, sem rolagem horizontal.
+  - Janelas com formulário: `<Modal centered fullscreen="sm-down">` (tela cheia no celular).
+  - Links novos do menu entram em `NAV_ITEMS` (`AppHeader`): no celular eles aparecem no menu recolhido (☰).
 
 **Dependências entre issues**
 - Regra que depende de um módulo ainda inexistente: implemente a estrutura completa (transação, mensagens, chamada) e deixe só a consulta como `TODO(#issue)`, com um exemplo do que deve ser feito.

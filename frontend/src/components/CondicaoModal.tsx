@@ -76,7 +76,7 @@ const CondicaoModal: React.FC<Props> = ({ show, semeadura, onFechar, onConcluido
     };
 
     return (
-        <Modal show={show} onHide={onFechar} centered>
+        <Modal show={show} onHide={onFechar} centered fullscreen="sm-down">
             <Form onSubmit={handleSubmit}>
                 <Modal.Header closeButton><Modal.Title>Registrar condição</Modal.Title></Modal.Header>
                 <Modal.Body>

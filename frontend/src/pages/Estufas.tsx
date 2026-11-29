@@ -82,7 +82,7 @@ const Estufas: React.FC = () => {
                 <div className="text-center py-5"><Spinner animation="border" /></div>
             ) : (
                 <div className="table-card">
-                    <Table hover responsive className="mb-0">
+                    <Table hover responsive className="mb-0 tabela-cartoes">
                         <thead>
                             <tr>
                                 <th>Identificação</th>
@@ -103,13 +103,13 @@ const Estufas: React.FC = () => {
                             )}
                             {estufas.map(e => (
                                 <tr key={e.id}>
-                                    <td><Link to={`/estufas/${e.id}`} className="fw-medium">{e.identificacao}</Link></td>
-                                    <td className="text-end">{formatarNumero(e.comprimento)}</td>
-                                    <td className="text-end">{formatarNumero(e.largura)}</td>
-                                    <td className="text-end">{formatarNumero(e.area)}</td>
-                                    <td className="text-end">{formatarInteiro(e.total_plantas)}</td>
+                                    <td className="cartao-titulo"><Link to={`/estufas/${e.id}`} className="fw-medium">{e.identificacao}</Link></td>
+                                    <td className="text-end" data-label="Comprimento (m)">{formatarNumero(e.comprimento)}</td>
+                                    <td className="text-end" data-label="Largura (m)">{formatarNumero(e.largura)}</td>
+                                    <td className="text-end" data-label="Área (m²)">{formatarNumero(e.area)}</td>
+                                    <td className="text-end" data-label="Plantas">{formatarInteiro(e.total_plantas)}</td>
                                     <AdminOnly>
-                                        <td className="text-end text-nowrap">
+                                        <td className="text-end text-nowrap cartao-acoes">
                                             <Link
                                                 to={`/estufas/${e.id}/editar`}
                                                 className="btn btn-sm btn-outline-secondary me-2"
@@ -136,8 +136,8 @@ const Estufas: React.FC = () => {
                             <tfoot>
                                 <tr className="table-total">
                                     <td colSpan={3}>Total ({estufas.length} estufas)</td>
-                                    <td className="text-end">{formatarNumero(areaTotal)}</td>
-                                    <td className="text-end">{formatarInteiro(totalPlantas)}</td>
+                                    <td className="text-end" data-label="Área total (m²)">{formatarNumero(areaTotal)}</td>
+                                    <td className="text-end" data-label="Plantas">{formatarInteiro(totalPlantas)}</td>
                                     <AdminOnly><td /></AdminOnly>
                                 </tr>
                             </tfoot>
