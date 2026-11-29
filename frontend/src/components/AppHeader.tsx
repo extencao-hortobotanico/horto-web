@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBars, faSeedling } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../contexts/AuthContext';
+import BuscaGlobal from './BuscaGlobal';
 import { TIPO_USUARIO_LABEL } from '../types';
 import '../styles/header.css';
 
@@ -90,6 +91,7 @@ const AppHeader: React.FC = () => {
             </nav>
 
             <div className="header-right">
+                <BuscaGlobal />
                 <div className="header-user" ref={menuRef}>
                     <button
                         className="header-avatar-btn"

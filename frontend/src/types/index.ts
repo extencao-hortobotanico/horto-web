@@ -393,3 +393,21 @@ export interface Painel {
     estufas: Estufa[];
     itens_zerados: BlocoPainel<Item>;
 }
+
+// Busca global (RF67 a RF69)
+export type TipoResultado = 'estufa' | 'especie' | 'item';
+
+export interface ResultadoBusca {
+    tipo: TipoResultado;
+    id: number;
+    nome: string;
+    detalhe: string | null; // nome científico (espécie), categoria (item)
+}
+
+export interface Busca {
+    termo: string;
+    estufas: ResultadoBusca[];
+    especies: ResultadoBusca[];
+    itens: ResultadoBusca[];
+    sugestoes: ResultadoBusca[]; // RF69: só quando nada foi encontrado
+}

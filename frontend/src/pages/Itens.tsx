@@ -6,6 +6,7 @@ import { faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
 import { useLinhaClicavel } from '../hooks/useLinhaClicavel';
 import ConfirmModal from '../components/ConfirmModal';
+import SugestoesBusca from '../components/SugestoesBusca';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
@@ -151,6 +152,7 @@ const Itens: React.FC = () => {
                                 <tr>
                                     <td colSpan={colunas} className="text-center text-muted py-4">
                                         {filtrando ? 'Nenhum item encontrado com estes filtros.' : 'Nenhum item cadastrado.'}
+                                        {buscaUrl && <SugestoesBusca termo={buscaUrl} tipo="item" onEscolher={setBusca} />}
                                     </td>
                                 </tr>
                             )}

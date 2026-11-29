@@ -5,6 +5,7 @@ import {
     LOCALIZACOES_ITEM, LocalizacaoItem, Movimentacao, MovimentacaoInput, ResultadoExclusao, TIPOS_MOVIMENTACAO,
     TipoMovimentacao, UNIDADES_ITEM, UnidadeItem
 } from '../interface/item';
+import { termoBusca } from './busca.service';
 import { AppError } from '../utils/app-error';
 import { formatarData, validarData } from '../utils/data';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
@@ -90,13 +91,13 @@ export class ItemService {
      * Os desativados são tratados como excluídos.
      */
     public async listar(filtro: FiltroItens = {}): Promise<Item[]> {
-        // % e _ digitados são buscados literalmente
-        const busca = filtro.busca ? `%${filtro.busca.replace(/[\\%_]/g, '\\$&')}%` : null;
+        // RF68: sem diferenciar acentos nem maiúsculas; % e _ digitados são buscados literalmente
+        const busca = filtro.busca ? termoBusca(filtro.busca) : null;
         return db.any(
             `SELECT ${CAMPOS}
              ${FROM_ITEM}
              WHERE i.item_ativo
-               AND ($1::text IS NULL OR i.item_nome ILIKE $1)
+               AND ($1::text IS NULL OR sem_acento(i.item_nome) LIKE '%' || sem_acento($1) || '%')
                AND ($2::text IS NULL OR i.item_categoria = $2)
                AND ($3::text IS NULL OR i.item_localizacao = $3)
                AND ($4::boolean IS NULL OR s.saldo = 0)   -- RF63: só os itens com saldo zerado

@@ -208,6 +208,14 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 - As listas vêm em blocos `{ total, itens }` (no máximo 8 itens; 24 nas cultiváveis), e o total alimenta o "Ver todos", que abre a lista filtrada.
 - RF60: semeaduras ativas sem registro de condição há `DIAS_SEM_ACOMPANHAMENTO` (15) dias ou mais, contando do último registro ou, sem nenhum, da data da semeadura; as mais antigas vêm primeiro. A constante fica em `service/painel.service.ts`.
 
+### Busca
+
+| Método | Rota              | Acesso      | Descrição |
+|--------|-------------------|-------------|-----------|
+| GET    | `/api/busca?q=`   | autenticado | RF67: estufas, espécies (nome popular e científico) e itens que contêm o termo (até 5 de cada), sem diferenciar acentos e maiúsculas (RF68); sem nenhum resultado, `sugestoes` com até 3 nomes parecidos (RF69) |
+
+- O termo precisa de pelo menos 2 letras. As sugestões usam `pg_trgm` (`similarity` e `word_similarity` ≥ 0,35), então "alfase" sugere "Alface" e acha a palavra dentro de nomes compostos ("Semente de alface").
+
 ### Inventário
 
 | Método | Rota              | Acesso        | Descrição |
@@ -274,6 +282,7 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 - Campos opcionais: `validarTextoOpcional(valor, 'Campo', max)` devolve `null` quando vazio (no banco, `NULL`, nunca texto vazio). Textos de várias linhas (observações, instruções): `validarTextoLongo(valor, 'Campo', { max, obrigatorio })`, que preserva as quebras de linha; exiba-os com a classe `texto-longo`.
 - Nome/identificação únicos: índice único com `LOWER(...)` (e `WHERE <prefixo>_ativo` se o registro puder ser desativado). Faça a checagem antecipada no service para a mensagem clara e traduza o erro `PG_ERRO.UNIQUE_VIOLATION` (de `src/utils/db-errors.ts`) para 409, pois duas requisições simultâneas passam pela checagem.
 - Listagens por nome: `ORDER BY <coluna> COLLATE ordem_natural` ("Estufa 2" antes de "Estufa 10"). A collation é criada na V2.
+- Buscas por nome: `sem_acento(<coluna>) LIKE '%' || sem_acento($1) || '%'`, com o termo passado por `termoBusca()` (de `service/busca.service.ts`, que trata `%` e `_` como texto). Assim "feijao" encontra "Feijão" (RF68). Crie o índice de trigramas da coluna como na V10. Não use `ILIKE` direto.
 
 **Datas**
 - Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Valide com `validarData(valor, 'Campo', { permitirFutura, minima })` de `src/utils/data.ts`, que devolve o texto pronto para gravar, e use `hoje()` para a data atual. Nas consultas, selecione as colunas `DATE` como texto (`<coluna>::text AS data`): assim a API sempre responde `YYYY-MM-DD`, e o frontend formata com `formatarData()`. Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
