@@ -124,11 +124,13 @@ export class EstufaService {
 
     /**
      * Quantidade de semeaduras ativas na estufa. Recebe a transação de excluir().
-     * TODO(#6): consultar a tabela de semeaduras quando o módulo existir, por exemplo:
-     *   return t.one('SELECT COUNT(*)::int AS n FROM <semeaduras> WHERE <fk estufa> = $1 AND <ativa>', [id], r => r.n);
      */
-    private async contarSemeadurasAtivas(_t: IBaseProtocol<unknown>, _id: number): Promise<number> {
-        return 0;
+    private async contarSemeadurasAtivas(t: IBaseProtocol<unknown>, id: number): Promise<number> {
+        return t.one(
+            "SELECT COUNT(*)::int AS n FROM seme_semeadura WHERE seme_estu_id = $1 AND seme_status = 'ativa'",
+            [id],
+            r => r.n
+        );
     }
 
     private validar(dados: Partial<EstufaInput>): EstufaInput {

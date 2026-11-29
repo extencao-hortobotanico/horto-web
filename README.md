@@ -167,6 +167,20 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem
 - Espécies desativadas (RF15) somem das listagens e das listas de escolha, mas continuam referenciadas no histórico das semeaduras.
 - Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
 
+### Semeaduras
+
+| Método | Rota                   | Acesso        | Descrição |
+|--------|------------------------|---------------|-----------|
+| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras; filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id` |
+| GET    | `/api/semeaduras/:id`  | autenticado   | detalhe, com as espécies e as quantidades semeada e atual |
+| POST   | `/api/semeaduras`      | administrador | `{ data, estufa_id, especies: [{ especie_id, quantidade }] }`; a resposta traz `avisos` (RF17) |
+| DELETE | `/api/semeaduras/:id`  | administrador | exclui um cadastro feito por engano; com histórico, responde 409 (encerre a semeadura) |
+
+- `data`: `YYYY-MM-DD`, não pode ser futura. Quantidades: inteiros de 1 a 1.000.000; cada espécie aparece uma vez.
+- **RF17:** para cada espécie fora do período de cultivo na data, `avisos` traz uma mensagem. O cadastro nunca é bloqueado. O formulário mostra o mesmo aviso antes de salvar, com a cópia da regra em `frontend/src/utils/estacao.ts`.
+- A estufa e as espécies precisam estar ativas. Elas ficam travadas (`FOR KEY SHARE`) durante o cadastro: uma exclusão concorrente espera, e a semeadura não fica ligada a um registro desativado. Use o mesmo cuidado ao ligar registros novos a estufas ou espécies.
+- Exclusão de estufa (RF07): recusada com semeaduras ativas; com semeaduras encerradas, a estufa é desativada. Espécie (RF15): com qualquer semeadura, é desativada.
+
 ### Inventário
 
 | Método | Rota              | Acesso        | Descrição |
@@ -219,6 +233,7 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 
 **Números (medidas, quantidades, valores)**
 - **Backend:** valide com `validarDecimal(valor, 'Campo', { max, casas, permitirZero })` de `src/utils/validacao.ts`. Não use `Number(valor)` direto: ele aceita `"0x10"`, `"1e2"` e `[5]`. Defina `max` de forma que o valor caiba na coluna `NUMERIC`.
+- **Inteiros** (quantidade de plantas): `validarInteiro(valor, 'Campo', { max, permitirZero })`. **Ids escolhidos em formulários** (estufa, espécie): `validarIdInformado(valor, 'Selecione a estufa')`. Os dois recusam `"1e2"`, `"0x10"` e decimais.
 - **Frontend:** use `<CampoDecimal>` (`src/components/CampoDecimal.tsx`), nunca `<Form.Control type="number">`: em alguns navegadores ele aceita letras e não tem vírgula decimal. Guarde o texto no estado e converta com `textoParaDecimal()` ao enviar; ao editar, preencha com `decimalParaTexto()`.
 - **Valores calculados** (área, totais): não multiplique ou some decimais em ponto flutuante para exibir (`0.5 * 2.01` dá `1.00499…`). Use `multiplicarDecimal()` (mesma função no back e no front), que arredonda igual ao `NUMERIC` do banco. Somas: em centésimos (`Math.round(v * 100)`).
 - **Colunas calculadas** (`GENERATED`): o arredondamento pode zerar o resultado mesmo com entradas positivas (`0,05 × 0,05 = 0,00`). Coloque `CHECK` no resultado também e valide no service com a mesma conta.
@@ -230,12 +245,13 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 - Listagens por nome: `ORDER BY <coluna> COLLATE ordem_natural` ("Estufa 2" antes de "Estufa 10"). A collation é criada na V2.
 
 **Datas**
-- Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Trabalhe com o texto ou com uma coluna `DATE` do banco (o `pg` já a devolve como meia-noite local). Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
+- Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Valide com `validarData(valor, 'Campo', { permitirFutura, minima })` de `src/utils/data.ts`, que devolve o texto pronto para gravar, e use `hoje()` para a data atual. Nas consultas, selecione as colunas `DATE` como texto (`<coluna>::text AS data`): assim a API sempre responde `YYYY-MM-DD`, e o frontend formata com `formatarData()`. Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
 
 **Exclusão de registros com histórico**
 - Verificação + exclusão rodam numa única transação (`db.tx`), com a linha travada (`SELECT ... FOR UPDATE`). Sem isso, um registro vinculado criado entre a verificação e o `DELETE` escapa da regra.
 - Se o registro ainda é referenciado (histórico), não apague: desative (`<prefixo>_ativo = false`). Detecte com `PG_ERRO.FOREIGN_KEY_VIOLATION` dentro de uma sub-transação (`t.tx(...)`, que vira `SAVEPOINT`), para a transação principal continuar utilizável.
 - Registros desativados somem das listagens e retornam 404 no detalhe e na edição.
+- **Do outro lado:** ao gravar um registro que aponta para outro que pode ser excluído ou desativado (ex.: semeadura → estufa e espécies), confira que ele está ativo e trave a linha com `SELECT ... WHERE <prefixo>_ativo FOR KEY SHARE`, na mesma transação. A exclusão (que usa `FOR UPDATE`) espera, e o registro novo não fica ligado a algo desativado entre a checagem e o `INSERT`.
 
 **Telas**
 - Formulário de edição: se o carregamento falhar (404, registro excluído), mostre só o erro e um link de volta, nunca o formulário vazio.

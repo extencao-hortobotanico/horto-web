@@ -20,6 +20,9 @@ import EspecieDetalhe from './pages/EspecieDetalhe'
 import EspecieForm from './pages/EspecieForm'
 import Itens from './pages/Itens'
 import ItemForm from './pages/ItemForm'
+import Semeaduras from './pages/Semeaduras'
+import SemeaduraForm from './pages/SemeaduraForm'
+import SemeaduraDetalhe from './pages/SemeaduraDetalhe'
 
 function App() {
     return (
@@ -40,6 +43,11 @@ function App() {
                 {/* Espécies — leitura para todos, cadastro e edição para o administrador */}
                 <Route path="especies"            element={<Especies />} />
                 <Route path="especies/nova"       element={<AdminRoute><EspecieForm /></AdminRoute>} />
+
+                {/* Semeaduras — leitura para todos, cadastro para o administrador */}
+                <Route path="semeaduras"      element={<Semeaduras />} />
+                <Route path="semeaduras/nova" element={<AdminRoute><SemeaduraForm /></AdminRoute>} />
+                <Route path="semeaduras/:id"  element={<SemeaduraDetalhe />} />
 
                 {/* Inventário — leitura para todos, cadastro e edição para o administrador */}
                 <Route path="inventario"            element={<Itens />} />

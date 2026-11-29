@@ -59,6 +59,32 @@ export function validarTexto(valor: unknown, campo: string, max: number): string
     return texto;
 }
 
+export interface OpcoesInteiro {
+    /** Valor máximo aceito (inclusive). */
+    max: number;
+    /** true aceita zero; false (padrão) exige valor positivo. */
+    permitirZero?: boolean;
+}
+
+/**
+ * Valida um número inteiro não negativo vindo do corpo da requisição (número ou texto de dígitos),
+ * ex.: quantidade de plantas. Rejeita decimais, "1e3", "0x10", sinais e arrays.
+ */
+export function validarInteiro(valor: unknown, campo: string, opcoes: OpcoesInteiro): number {
+    const { max, permitirZero = false } = opcoes;
+
+    if (valor === undefined || valor === null || (typeof valor === 'string' && valor.trim() === '')) {
+        throw new AppError(`Preencha o campo ${campo}`);
+    }
+    const texto = typeof valor === 'number' || typeof valor === 'string' ? String(valor).trim() : '';
+    if (!/^\d+$/.test(texto)) throw new AppError(`O campo ${campo} deve ser um número inteiro`);
+
+    const numero = Number(texto);
+    if (!permitirZero && numero === 0) throw new AppError(`O campo ${campo} deve ser maior que zero`);
+    if (numero > max) throw new AppError(`O campo ${campo} deve ser de no máximo ${max.toLocaleString('pt-BR')}`);
+    return numero;
+}
+
 /**
  * Valida um texto curto opcional (ex.: VARCHAR não obrigatório).
  * Mesmas regras de validarTexto, mas devolve null quando o campo vem vazio ou ausente.
@@ -112,4 +138,17 @@ export function multiplicarDecimal(a: number, b: number, casas = 2): number {
     const fator = 10 ** casas;
     const produto = Math.round(a * fator) * Math.round(b * fator); // escala fator²
     return Math.round(produto / fator) / fator;
+}
+
+/**
+ * Id de um registro escolhido num formulário (ex.: estufa, espécie), vindo do corpo da requisição.
+ * Aceita só dígitos (Number() direto aceitaria "1e2", "0x10" e [5]) dentro do limite do INTEGER.
+ * `mensagem` é o erro exibido, ex.: "Selecione a estufa".
+ */
+export function validarIdInformado(valor: unknown, mensagem: string): number {
+    const texto = typeof valor === 'number' || typeof valor === 'string' ? String(valor).trim() : '';
+    if (!/^\d{1,10}$/.test(texto)) throw new AppError(mensagem);
+    const id = parseInt(texto, 10);
+    if (id <= 0 || id > 2147483647) throw new AppError(mensagem);
+    return id;
 }

@@ -61,3 +61,18 @@ export function dentroDoPeriodo(especie: { estacoes: readonly Estacao[] }, data:
     if (especie.estacoes.length === 0) return true;
     return especie.estacoes.includes(estacao);
 }
+
+/** Nome da estação para mensagens (ex.: avisos de período de cultivo). */
+export const ESTACAO_NOME: Record<Estacao, string> = {
+    primavera: 'primavera',
+    verao: 'verão',
+    outono: 'outono',
+    inverno: 'inverno',
+};
+
+/** ['primavera', 'verao'] → "primavera e verão"; as 4 → "ano inteiro". */
+export function descreverPeriodo(estacoes: readonly Estacao[]): string {
+    if (cultivoAnoInteiro(estacoes)) return 'ano inteiro';
+    const nomes = ESTACOES.filter(e => estacoes.includes(e)).map(e => ESTACAO_NOME[e]);
+    return nomes.length <= 1 ? nomes.join('') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+}

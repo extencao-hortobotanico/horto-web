@@ -33,3 +33,16 @@ export function formatarQuantidade(valor: number | null | undefined): string {
 export function formatarUnidade(item: { unidade: UnidadeItem; unidade_outra: string | null }): string {
     return item.unidade === 'outro' ? item.unidade_outra ?? '' : UNIDADE_ITEM_SIGLA[item.unidade];
 }
+
+/** Data de uma coluna DATE ("2026-03-20") → "20/03/2026", sem passar por Date (fuso). */
+export function formatarData(data: string | null | undefined): string {
+    if (!data) return '—';
+    const [ano, mes, dia] = data.slice(0, 10).split('-');
+    return `${dia}/${mes}/${ano}`;
+}
+
+/** Inteiro com separador de milhar: 1500 → "1.500". */
+export function formatarInteiro(valor: number | null | undefined): string {
+    if (valor === null || valor === undefined || !Number.isFinite(valor)) return '—';
+    return valor.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+}

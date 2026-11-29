@@ -18,7 +18,7 @@ interface Modulo {
 const MODULOS: Modulo[] = [
     { titulo: 'Estufas', descricao: 'Cadastro de estufas e plantas em cada uma.', icone: faWarehouse, to: '/estufas' },
     { titulo: 'Espécies', descricao: 'Período de cultivo, procedimentos e fotos de referência.', icone: faLeaf, to: '/especies' },
-    { titulo: 'Semeaduras', descricao: 'Plantios, quantidades, movimentações e condição.', icone: faSeedling },
+    { titulo: 'Semeaduras', descricao: 'Plantios, quantidades, movimentações e condição.', icone: faSeedling, to: '/semeaduras' },
     { titulo: 'Inventário', descricao: 'Sementes, adubos, ferramentas e equipamentos.', icone: faBoxesStacked, to: '/inventario' },
 ];
 
