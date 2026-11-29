@@ -7,6 +7,8 @@ import CondicaoBadge from './CondicaoBadge';
 import CondicaoModal from './CondicaoModal';
 import ConfirmModal from './ConfirmModal';
 import FotosReferencia from './FotosReferencia';
+import GaleriaFotos from './GaleriaFotos';
+import VisualizadorFotos, { FotoVisual } from './VisualizadorFotos';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { semeaduraService } from '../services/semeaduraService';
@@ -21,7 +23,8 @@ interface Props {
 
 /**
  * Condição das plantas da semeadura: condição atual (RF25), histórico em ordem cronológica com fotos
- * (RF24, RF23) e, para comparar, as fotos de referência boa/ruim de cada espécie (RF22).
+ * (RF24, RF23), evolução em fotos (RF53) e as fotos de referência de cada espécie (RF22). As fotos abrem
+ * no visualizador (RF51), que compara com as referências (RF52).
  */
 const CondicoesSemeadura: React.FC<Props> = ({ semeadura, onAlterado }) => {
     const toast = useToast();
@@ -31,7 +34,20 @@ const CondicoesSemeadura: React.FC<Props> = ({ semeadura, onAlterado }) => {
     const [registrando, setRegistrando] = useState(false);
     const [alvoExclusao, setAlvoExclusao] = useState<Condicao | null>(null);
     const [excluindo, setExcluindo] = useState(false);
+    const [aberta, setAberta] = useState<number | null>(null); // RF51: índice no visualizador
     const ativa = semeadura.status === 'ativa';
+
+    // Fotos do histórico, em ordem cronológica (RF53)
+    const comFoto = condicoes.filter(c => c.foto_url);
+    const visuais: FotoVisual[] = comFoto.map(c => ({
+        chave: c.id,
+        url: c.foto_url!,
+        titulo: formatarData(c.data),
+        classificacao: c.classificacao,
+        detalhes: [c.observacao, c.responsavel && `Registrado por ${c.responsavel}`],
+    }));
+    const especiesComparacao = semeadura.especies.map(e => ({ id: e.especie_id, nome: e.nome_popular }));
+    const abrir = (condicaoId: number) => setAberta(comFoto.findIndex(c => c.id === condicaoId));
 
     const carregar = useCallback(async () => {
         try {
@@ -118,9 +134,9 @@ const CondicoesSemeadura: React.FC<Props> = ({ semeadura, onAlterado }) => {
                                     </div>
                                     {c.observacao && <div className="texto-longo small mt-1">{c.observacao}</div>}
                                     {c.foto_url && (
-                                        <a href={c.foto_url} target="_blank" rel="noreferrer" className="d-inline-block mt-2">
+                                        <button type="button" className="foto-botao d-inline-block w-auto mt-2" onClick={() => abrir(c.id)}>
                                             <img src={c.foto_url_miniatura ?? c.foto_url} alt={`Foto de ${formatarData(c.data)}`} className="condicao-foto" loading="lazy" />
-                                        </a>
+                                        </button>
                                     )}
                                 </li>
                             ))}
@@ -128,6 +144,27 @@ const CondicoesSemeadura: React.FC<Props> = ({ semeadura, onAlterado }) => {
                     )}
                 </Card.Body>
             </Card>
+
+            {/* RF53: evolução da semeadura em fotos, em ordem cronológica */}
+            {comFoto.length > 0 && (
+                <Card className="mb-3">
+                    <Card.Body>
+                        <h2 className="mb-1">Acompanhamento em fotos</h2>
+                        <p className="text-muted small mb-3">
+                            {comFoto.length} foto(s), da mais antiga para a mais recente. Toque numa foto para ampliar e comparar.
+                        </p>
+                        <GaleriaFotos
+                            itens={comFoto.map(c => ({
+                                chave: c.id,
+                                miniatura: c.foto_url_miniatura ?? c.foto_url!,
+                                classificacao: c.classificacao,
+                                linhas: [formatarData(c.data), CLASSIFICACAO_LABEL[c.classificacao]],
+                            }))}
+                            onAbrir={setAberta}
+                        />
+                    </Card.Body>
+                </Card>
+            )}
 
             {/* RF22/RF24: referências das espécies, para comparar com as fotos do histórico */}
             <Card className="mb-3">
@@ -143,6 +180,9 @@ const CondicoesSemeadura: React.FC<Props> = ({ semeadura, onAlterado }) => {
                     ))}
                 </Card.Body>
             </Card>
+
+            <VisualizadorFotos fotos={visuais} indice={aberta} onFechar={() => setAberta(null)}
+                               especiesComparacao={especiesComparacao} />
 
             <CondicaoModal show={registrando} semeadura={semeadura} onFechar={() => setRegistrando(false)} onConcluido={atualizar} />
 

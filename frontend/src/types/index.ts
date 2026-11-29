@@ -363,3 +363,16 @@ export interface EstufaComEspecie {
     total: number;
     semeaduras: number;
 }
+
+/** RF54: foto de condição recente de uma semeadura ativa com a espécie. */
+export interface FotoCondicaoEspecie {
+    condicao_id: number;
+    semeadura_id: number;
+    classificacao: ClassificacaoCondicao;
+    data: string; // YYYY-MM-DD
+    observacao: string | null;
+    estufa: string;
+    responsavel: string | null;
+    url: string;
+    url_miniatura: string;
+}

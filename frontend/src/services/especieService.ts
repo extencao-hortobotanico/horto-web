@@ -1,5 +1,7 @@
 import api from './api';
-import { ApiResponse, Especie, EspecieDetalhe, EspecieInput, Estacao, EstufaComEspecie, FotoReferencia, TipoFoto } from '../types';
+import {
+    ApiResponse, Especie, EspecieDetalhe, EspecieInput, Estacao, EstufaComEspecie, FotoCondicaoEspecie, FotoReferencia, TipoFoto
+} from '../types';
 
 /** RF12: busca por nome (popular ou científico) e estação do período de cultivo ('agora' = estação de hoje). */
 export interface FiltroEspecies {
@@ -23,6 +25,10 @@ export const especieService = {
     /** RF13: estufas onde há plantas da espécie */
     estufas: (id: number) =>
         api.get<ApiResponse<EstufaComEspecie[]>>(`/api/especies/${id}/estufas`),
+
+    /** RF54: fotos de condição mais recentes das semeaduras ativas com a espécie */
+    fotosRecentes: (id: number, limite = 12) =>
+        api.get<ApiResponse<FotoCondicaoEspecie[]>>(`/api/especies/${id}/fotos-recentes`, { params: { limite } }),
 
     /** RF22 */
     fotos: (id: number) =>

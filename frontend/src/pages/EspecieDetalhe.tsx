@@ -5,12 +5,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
 import FotosReferencia from '../components/FotosReferencia';
+import GaleriaFotos from '../components/GaleriaFotos';
+import VisualizadorFotos from '../components/VisualizadorFotos';
 import { mensagemErro } from '../services/api';
 import { especieService } from '../services/especieService';
-import { EspecieDetalhe as Especie, EstufaComEspecie, TIPO_PROCEDIMENTO_LABEL } from '../types';
+import { EspecieDetalhe as Especie, EstufaComEspecie, FotoCondicaoEspecie, TIPO_PROCEDIMENTO_LABEL } from '../types';
 import { hoje } from '../utils/data';
 import { dentroDoPeriodo, estacaoDaData, nomeEstacao } from '../utils/estacao';
-import { formatarInteiro, formatarPeriodo } from '../utils/formatadores';
+import { formatarData, formatarInteiro, formatarPeriodo } from '../utils/formatadores';
 
 /**
  * RF13: ficha da espécie — dados, período de cultivo com aviso fora de época (RF10), estufas onde há
@@ -20,6 +22,8 @@ const EspecieDetalhe: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [especie, setEspecie] = useState<Especie | null>(null);
     const [estufas, setEstufas] = useState<EstufaComEspecie[]>([]);
+    const [fotosRecentes, setFotosRecentes] = useState<FotoCondicaoEspecie[]>([]);
+    const [aberta, setAberta] = useState<number | null>(null); // RF51: índice no visualizador
     const [error, setError] = useState('');
     const [carregando, setCarregando] = useState(true);
 
@@ -33,6 +37,10 @@ const EspecieDetalhe: React.FC = () => {
             })
             .catch(err => setError(mensagemErro(err, 'Erro ao carregar espécie')))
             .finally(() => setCarregando(false));
+        // RF54: as fotos são complemento; uma falha aqui não impede de ver a ficha
+        especieService.fotosRecentes(Number(id))
+            .then(res => setFotosRecentes(res.data.data ?? []))
+            .catch(() => setFotosRecentes([]));
     }, [id]);
 
     if (carregando) {
@@ -117,6 +125,25 @@ const EspecieDetalhe: React.FC = () => {
                 </Card.Body>
             </Card>
 
+            {/* RF54: como a espécie está nas semeaduras ativas */}
+            {fotosRecentes.length > 0 && (
+                <Card className="mb-3">
+                    <Card.Body>
+                        <h2 className="mb-1">Fotos recentes nas semeaduras</h2>
+                        <p className="text-muted small mb-3">Registros de condição mais recentes das semeaduras ativas com esta espécie.</p>
+                        <GaleriaFotos
+                            itens={fotosRecentes.map(f => ({
+                                chave: f.condicao_id,
+                                miniatura: f.url_miniatura,
+                                classificacao: f.classificacao,
+                                linhas: [formatarData(f.data), f.estufa],
+                            }))}
+                            onAbrir={setAberta}
+                        />
+                    </Card.Body>
+                </Card>
+            )}
+
             <Card className="mb-3">
                 <Card.Body>
                     <h2 className="mb-1">Fotos de referência</h2>
@@ -144,6 +171,18 @@ const EspecieDetalhe: React.FC = () => {
                     )}
                 </Card.Body>
             </Card>
+            <VisualizadorFotos
+                fotos={fotosRecentes.map(f => ({
+                    chave: f.condicao_id,
+                    url: f.url,
+                    titulo: formatarData(f.data),
+                    classificacao: f.classificacao,
+                    detalhes: [`Estufa ${f.estufa}`, f.observacao, f.responsavel && `Registrado por ${f.responsavel}`],
+                }))}
+                indice={aberta}
+                onFechar={() => setAberta(null)}
+                especiesComparacao={[{ id: especie.id, nome: especie.nome_popular }]}
+            />
         </div>
     );
 };
