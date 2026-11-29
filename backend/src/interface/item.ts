@@ -44,6 +44,9 @@ export interface ItemInput {
     localizacao: LocalizacaoItem;
 }
 
+/** Edição: a localização muda só por transferência (RF28), para ficar no histórico. */
+export type ItemEdicaoInput = Omit<ItemInput, 'localizacao'>;
+
 /** Cadastro: dados do item + quantidade inicial, gravada como a primeira movimentação (RF26). */
 export interface ItemCadastroInput extends ItemInput {
     quantidade_inicial: number;
@@ -51,3 +54,42 @@ export interface ItemCadastroInput extends ItemInput {
 
 /** Resultado da exclusão: física, ou apenas desativação quando o item tem movimentações (histórico). */
 export type ResultadoExclusao = 'excluida' | 'desativada';
+
+/** RF28: tipos de movimentação. A transferência move o item inteiro e não altera o saldo. */
+export const TIPOS_MOVIMENTACAO = ['entrada', 'saida', 'ajuste', 'transferencia'] as const;
+export type TipoMovimentacao = typeof TIPOS_MOVIMENTACAO[number];
+
+export interface MovimentacaoInput {
+    tipo: TipoMovimentacao;
+    /** Só no ajuste: aumenta ou reduz o saldo. */
+    sentido?: 'aumento' | 'reducao';
+    /** Entrada, saída e ajuste (sempre positiva; o sentido do ajuste define o sinal). A transferência grava o saldo. */
+    quantidade?: number;
+    /** Só na transferência: a origem é o local atual do item. */
+    local_destino?: LocalizacaoItem;
+    data: string;   // YYYY-MM-DD
+    motivo: string;
+}
+
+/** RF31: movimentação no histórico do item, com o saldo depois dela. */
+export interface Movimentacao {
+    id: number;
+    tipo: TipoMovimentacao;
+    quantidade: number;          // como gravada (ajuste com sinal; transferência = quantidade movida)
+    efeito: number;              // efeito no saldo: + entrada/ajuste positivo, − saída/ajuste negativo, 0 transferência
+    saldo_apos: number;
+    local_origem: LocalizacaoItem | null;
+    local_destino: LocalizacaoItem | null;
+    data: string;                // YYYY-MM-DD
+    motivo: string;
+    inicial: boolean;
+    responsavel: string | null;
+    criado_em: Date;
+}
+
+/** RF30: busca por nome e filtros de categoria e localização. */
+export interface FiltroItens {
+    busca?: string;
+    categoria?: CategoriaItem;
+    localizacao?: LocalizacaoItem;
+}

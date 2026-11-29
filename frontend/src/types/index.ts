@@ -44,6 +44,8 @@ export interface Estufa {
     comprimento: number; // metros
     largura: number;     // metros
     area: number;        // m², calculada pela API
+    total_plantas: number;     // RF03: soma das semeaduras ativas
+    semeaduras_ativas: number;
     ativo: boolean;
     criado_em: string;
     atualizado_em: string | null;
@@ -227,6 +229,7 @@ export interface Semeadura {
     motivo_encerramento: string | null;
     especies: SemeaduraEspecie[];
     total_atual: number;
+    condicao_atual: { classificacao: ClassificacaoCondicao; data: string } | null; // RF25
     criado_em: string;
     atualizado_em: string | null;
 }
@@ -235,4 +238,126 @@ export interface SemeaduraInput {
     data: string; // YYYY-MM-DD
     estufa_id: number;
     especies: { especie_id: number; quantidade: number }[];
+}
+
+// Histórico das semeaduras (RF18, RF19, RF20)
+export type MotivoAjuste = 'perda' | 'entrega_prefeitura' | 'correcao_contagem' | 'outro';
+
+export const MOTIVOS_AJUSTE: MotivoAjuste[] = ['perda', 'entrega_prefeitura', 'correcao_contagem', 'outro'];
+
+export const MOTIVO_AJUSTE_LABEL: Record<MotivoAjuste, string> = {
+    perda: 'Perda',
+    entrega_prefeitura: 'Entrega à prefeitura',
+    correcao_contagem: 'Correção de contagem',
+    outro: 'Outro',
+};
+
+/** Perda e entrega só reduzem a quantidade (mesma regra da API). */
+export const MOTIVOS_SO_REDUCAO: MotivoAjuste[] = ['perda', 'entrega_prefeitura'];
+
+export interface AjusteInput {
+    semeadura_especie_id: number;
+    sentido: 'aumento' | 'reducao';
+    quantidade: number;
+    motivo: MotivoAjuste;
+    observacao: string | null;
+    data: string;
+}
+
+export type EventoSemeadura =
+    | { tipo: 'cadastro'; data: string; criado_em: string; responsavel: string | null; estufa: string }
+    | {
+        tipo: 'ajuste'; data: string; criado_em: string; responsavel: string | null;
+        especie: string; quantidade: number; motivo: MotivoAjuste; observacao: string | null;
+    }
+    | { tipo: 'mudanca_estufa'; data: string; criado_em: string; responsavel: string | null; origem: string; destino: string }
+    | { tipo: 'encerramento'; data: string; criado_em: string | null; responsavel: string | null; motivo: string };
+
+// Movimentações do inventário (RF28 a RF31)
+export type TipoMovimentacao = 'entrada' | 'saida' | 'ajuste' | 'transferencia';
+
+export const TIPOS_MOVIMENTACAO: TipoMovimentacao[] = ['entrada', 'saida', 'ajuste', 'transferencia'];
+
+export const TIPO_MOVIMENTACAO_LABEL: Record<TipoMovimentacao, string> = {
+    entrada: 'Entrada',
+    saida: 'Saída',
+    ajuste: 'Ajuste',
+    transferencia: 'Transferência',
+};
+
+export interface MovimentacaoInput {
+    tipo: TipoMovimentacao;
+    sentido?: 'aumento' | 'reducao'; // só no ajuste
+    quantidade?: number;             // a transferência move o item inteiro
+    local_destino?: LocalizacaoItem; // só na transferência
+    data: string;
+    motivo: string;
+}
+
+export interface Movimentacao {
+    id: number;
+    tipo: TipoMovimentacao;
+    quantidade: number;
+    efeito: number;      // efeito no saldo (0 na transferência)
+    saldo_apos: number;
+    local_origem: LocalizacaoItem | null;
+    local_destino: LocalizacaoItem | null;
+    data: string;
+    motivo: string;
+    inicial: boolean;    // saldo inicial do cadastro
+    responsavel: string | null;
+    criado_em: string;
+}
+
+/** Edição do item: a localização muda só por transferência. */
+export type ItemEdicaoInput = Omit<ItemInput, 'localizacao'>;
+
+// Fotos de referência (RF22)
+export type TipoFoto = 'boa' | 'ruim';
+
+export const TIPO_FOTO_LABEL: Record<TipoFoto, string> = {
+    boa: 'Referência boa',
+    ruim: 'Referência ruim',
+};
+
+export interface FotoReferencia {
+    id: number;
+    tipo: TipoFoto;
+    url: string; // /uploads/<arquivo>
+    nome_original: string | null;
+    criado_em: string;
+}
+
+// Condição das plantas (RF21, RF23, RF24, RF25)
+export type ClassificacaoCondicao = 'boa' | 'ruim';
+
+export const CLASSIFICACAO_LABEL: Record<ClassificacaoCondicao, string> = {
+    boa: 'Boa',
+    ruim: 'Ruim',
+};
+
+export interface Condicao {
+    id: number;
+    classificacao: ClassificacaoCondicao;
+    data: string; // YYYY-MM-DD
+    observacao: string | null;
+    foto_url: string | null;
+    responsavel: string | null;
+    criado_em: string;
+}
+
+/** RF05: total de cada espécie nas semeaduras ativas da estufa. */
+export interface TotalEspecieEstufa {
+    especie_id: number;
+    nome_popular: string;
+    nome_cientifico: string | null;
+    total: number;
+}
+
+/** RF13: estufas com plantas da espécie (semeaduras ativas). */
+export interface EstufaComEspecie {
+    estufa_id: number;
+    identificacao: string;
+    total: number;
+    semeaduras: number;
 }

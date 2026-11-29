@@ -15,6 +15,11 @@ router.get('/:id', authMiddleware.authenticate, authMiddleware.authorizeAll, asy
     await estufaController.buscar(req, res);
 });
 
+// RF05: semeaduras ativas e total de cada espécie
+router.get('/:id/conteudo', authMiddleware.authenticate, authMiddleware.authorizeAll, async (req: Request, res: Response) => {
+    await estufaController.conteudo(req, res);
+});
+
 // Cadastro, edição e exclusão: apenas administrador (RF33)
 router.post('/', authMiddleware.authenticate, authMiddleware.authorizeAdmin, async (req: Request, res: Response) => {
     await estufaController.criar(req, res);

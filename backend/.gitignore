@@ -19,3 +19,6 @@ package-lock.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Imagens enviadas pelo sistema (volume no Docker)
+uploads/

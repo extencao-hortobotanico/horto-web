@@ -2,21 +2,54 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Spinner, Table } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faBoxArchive, faRightLeft, faSliders, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
 import ConfirmModal from '../components/ConfirmModal';
+import CondicoesSemeadura from '../components/CondicoesSemeadura';
+import { AjusteModal, EncerrarModal, MudarEstufaModal } from '../components/SemeaduraModais';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
 import { semeaduraService } from '../services/semeaduraService';
-import { Semeadura, STATUS_SEMEADURA_LABEL } from '../types';
+import { EventoSemeadura, MOTIVO_AJUSTE_LABEL, Semeadura, STATUS_SEMEADURA_LABEL } from '../types';
 import { formatarData, formatarInteiro } from '../utils/formatadores';
 
-/** Detalhe da semeadura: espécies, quantidades e situação. Visível a todos. */
+type Acao = 'ajuste' | 'mudanca' | 'encerrar' | null;
+
+/** Descrição de um evento do histórico (RF18 a RF20). */
+function descreverEvento(e: EventoSemeadura): React.ReactNode {
+    switch (e.tipo) {
+        case 'cadastro':
+            return <>Semeadura cadastrada na estufa <strong>{e.estufa}</strong></>;
+        case 'ajuste':
+            return (
+                <>
+                    <strong>{e.quantidade > 0 ? '+' : ''}{formatarInteiro(e.quantidade)}</strong> {e.especie}
+                    {' · '}{MOTIVO_AJUSTE_LABEL[e.motivo]}
+                    {e.observacao && <div className="text-muted small texto-longo">{e.observacao}</div>}
+                </>
+            );
+        case 'mudanca_estufa':
+            return <>Movida de <strong>{e.origem}</strong> para <strong>{e.destino}</strong></>;
+        case 'encerramento':
+            return <>Encerrada: <span className="texto-longo">{e.motivo}</span></>;
+    }
+}
+
+const TIPO_EVENTO_LABEL: Record<EventoSemeadura['tipo'], string> = {
+    cadastro: 'Cadastro',
+    ajuste: 'Ajuste',
+    mudanca_estufa: 'Mudança de estufa',
+    encerramento: 'Encerramento',
+};
+
+/** Detalhe da semeadura: espécies, quantidades, histórico e ações (RF18 a RF20). Visível a todos. */
 const SemeaduraDetalhe: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const toast = useToast();
     const [semeadura, setSemeadura] = useState<Semeadura | null>(null);
+    const [historico, setHistorico] = useState<EventoSemeadura[]>([]);
+    const [acao, setAcao] = useState<Acao>(null);
     const [error, setError] = useState('');
     const [carregando, setCarregando] = useState(true);
     const [confirmarExclusao, setConfirmarExclusao] = useState(false);
@@ -25,8 +58,12 @@ const SemeaduraDetalhe: React.FC = () => {
     const carregar = useCallback(async () => {
         setError('');
         try {
-            const response = await semeaduraService.buscar(Number(id));
-            setSemeadura(response.data.data!);
+            const [resSemeadura, resHistorico] = await Promise.all([
+                semeaduraService.buscar(Number(id)),
+                semeaduraService.historico(Number(id)),
+            ]);
+            setSemeadura(resSemeadura.data.data!);
+            setHistorico(resHistorico.data.data ?? []);
         } catch (err) {
             setError(mensagemErro(err, 'Erro ao carregar semeadura'));
         } finally {
@@ -68,6 +105,12 @@ const SemeaduraDetalhe: React.FC = () => {
     }
 
     const ativa = semeadura.status === 'ativa';
+    // Ajustes, mudanças de estufa e registros de condição contam como histórico (a API recusa a exclusão)
+    const semHistorico = historico.every(e => e.tipo === 'cadastro') && semeadura.condicao_atual === null;
+    const atualizar = (s: Semeadura) => {
+        setSemeadura(s);
+        semeaduraService.historico(s.id).then(res => setHistorico(res.data.data ?? [])).catch(() => undefined);
+    };
 
     return (
         <div className="detalhe-page">
@@ -82,10 +125,29 @@ const SemeaduraDetalhe: React.FC = () => {
                 <div className="d-flex gap-2 flex-wrap">
                     <Link to="/semeaduras" className="btn btn-outline-secondary">Voltar</Link>
                     <AdminOnly>
-                        <Button variant="outline-danger" onClick={() => setConfirmarExclusao(true)}>
-                            <FontAwesomeIcon icon={faTrash} className="me-2" />
-                            Excluir
-                        </Button>
+                        {ativa && (
+                            <>
+                                <Button variant="primary" onClick={() => setAcao('ajuste')}>
+                                    <FontAwesomeIcon icon={faSliders} className="me-2" />
+                                    Ajustar quantidade
+                                </Button>
+                                <Button variant="outline-primary" onClick={() => setAcao('mudanca')}>
+                                    <FontAwesomeIcon icon={faRightLeft} className="me-2" />
+                                    Mudar de estufa
+                                </Button>
+                                <Button variant="outline-secondary" onClick={() => setAcao('encerrar')}>
+                                    <FontAwesomeIcon icon={faBoxArchive} className="me-2" />
+                                    Encerrar
+                                </Button>
+                            </>
+                        )}
+                        {/* Exclusão só para cadastros feitos por engano, ainda sem histórico */}
+                        {semHistorico && (
+                            <Button variant="outline-danger" onClick={() => setConfirmarExclusao(true)}>
+                                <FontAwesomeIcon icon={faTrash} className="me-2" />
+                                Excluir
+                            </Button>
+                        )}
                     </AdminOnly>
                 </div>
             </div>
@@ -136,6 +198,40 @@ const SemeaduraDetalhe: React.FC = () => {
                     </div>
                 </Card.Body>
             </Card>
+
+            <CondicoesSemeadura semeadura={semeadura} onAlterado={carregar} />
+
+            <Card className="mb-3">
+                <Card.Body>
+                    <h2 className="mb-3">Histórico</h2>
+                    <div className="table-responsive">
+                        <Table className="mb-0" size="sm">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Registro</th>
+                                    <th>Detalhes</th>
+                                    <th>Responsável</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {historico.map((e, i) => (
+                                    <tr key={i}>
+                                        <td className="text-nowrap">{formatarData(e.data)}</td>
+                                        <td className="text-nowrap">{TIPO_EVENTO_LABEL[e.tipo]}</td>
+                                        <td>{descreverEvento(e)}</td>
+                                        <td>{e.responsavel ?? '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </Table>
+                    </div>
+                </Card.Body>
+            </Card>
+
+            <AjusteModal show={acao === 'ajuste'} semeadura={semeadura} onFechar={() => setAcao(null)} onConcluido={atualizar} />
+            <MudarEstufaModal show={acao === 'mudanca'} semeadura={semeadura} onFechar={() => setAcao(null)} onConcluido={atualizar} />
+            <EncerrarModal show={acao === 'encerrar'} semeadura={semeadura} onFechar={() => setAcao(null)} onConcluido={atualizar} />
 
             <ConfirmModal
                 show={confirmarExclusao}

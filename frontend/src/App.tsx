@@ -15,6 +15,7 @@ import UsuarioForm from './pages/UsuarioForm'
 import UsuarioSenha from './pages/UsuarioSenha'
 import Estufas from './pages/Estufas'
 import EstufaForm from './pages/EstufaForm'
+import EstufaDetalhe from './pages/EstufaDetalhe'
 import Especies from './pages/Especies'
 import EspecieDetalhe from './pages/EspecieDetalhe'
 import EspecieForm from './pages/EspecieForm'
@@ -23,6 +24,7 @@ import ItemForm from './pages/ItemForm'
 import Semeaduras from './pages/Semeaduras'
 import SemeaduraForm from './pages/SemeaduraForm'
 import SemeaduraDetalhe from './pages/SemeaduraDetalhe'
+import ItemDetalhe from './pages/ItemDetalhe'
 
 function App() {
     return (
@@ -38,6 +40,7 @@ function App() {
                 {/* Estufas — leitura para todos, cadastro e edição para o administrador */}
                 <Route path="estufas"            element={<Estufas />} />
                 <Route path="estufas/nova"       element={<AdminRoute><EstufaForm /></AdminRoute>} />
+                <Route path="estufas/:id"        element={<EstufaDetalhe />} />
                 <Route path="estufas/:id/editar" element={<AdminRoute><EstufaForm /></AdminRoute>} />
 
                 {/* Espécies — leitura para todos, cadastro e edição para o administrador */}
@@ -52,6 +55,7 @@ function App() {
                 {/* Inventário — leitura para todos, cadastro e edição para o administrador */}
                 <Route path="inventario"            element={<Itens />} />
                 <Route path="inventario/novo"       element={<AdminRoute><ItemForm /></AdminRoute>} />
+                <Route path="inventario/:id"        element={<ItemDetalhe />} />
                 <Route path="inventario/:id/editar" element={<AdminRoute><ItemForm /></AdminRoute>} />
                 <Route path="especies/:id"        element={<EspecieDetalhe />} />
                 <Route path="especies/:id/editar" element={<AdminRoute><EspecieForm /></AdminRoute>} />

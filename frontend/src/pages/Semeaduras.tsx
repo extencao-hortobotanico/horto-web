@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import CondicaoBadge from '../components/CondicaoBadge';
 import { mensagemErro } from '../services/api';
 import { estufaService } from '../services/estufaService';
 import { FiltroSemeaduras, semeaduraService } from '../services/semeaduraService';
@@ -12,12 +13,15 @@ import { formatarData, formatarInteiro } from '../utils/formatadores';
 
 type FiltroStatus = StatusSemeadura | 'todas';
 
-/** Semeaduras (todos os usuários), por padrão só as ativas, com filtro por estufa. */
+type FiltroCondicao = NonNullable<FiltroSemeaduras['condicao']> | '';
+
+/** Semeaduras (todos os usuários), por padrão só as ativas, com filtros de estufa e condição (RF25). */
 const Semeaduras: React.FC = () => {
     // Filtros na URL: o "voltar" do navegador e os links de outras telas mantêm a seleção
     const [params, setParams] = useSearchParams();
     const status = (params.get('status') as FiltroStatus | null) ?? 'ativa';
     const estufaId = params.get('estufa_id') ?? '';
+    const condicao = (params.get('condicao') ?? '') as FiltroCondicao;
 
     const [semeaduras, setSemeaduras] = useState<Semeadura[]>([]);
     const [estufas, setEstufas] = useState<Estufa[]>([]);
@@ -43,6 +47,7 @@ const Semeaduras: React.FC = () => {
         try {
             const filtro: FiltroSemeaduras = { status };
             if (estufaId) filtro.estufa_id = Number(estufaId);
+            if (condicao) filtro.condicao = condicao;
             const response = await semeaduraService.listar(filtro);
             setSemeaduras(response.data.data ?? []);
         } catch (err) {
@@ -50,7 +55,7 @@ const Semeaduras: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [status, estufaId]);
+    }, [status, estufaId, condicao]);
 
     useEffect(() => {
         carregar();
@@ -95,6 +100,18 @@ const Semeaduras: React.FC = () => {
                         {estufas.map(e => <option key={e.id} value={e.id}>{e.identificacao}</option>)}
                     </Form.Select>
                 </Col>
+                <Col xs={12} sm={6} md={3}>
+                    <Form.Select
+                        aria-label="Filtrar por condição"
+                        value={condicao}
+                        onChange={e => alterarFiltro('condicao', e.target.value, '')}
+                    >
+                        <option value="">Qualquer condição</option>
+                        <option value="ruim">Só condição ruim</option>
+                        <option value="boa">Só condição boa</option>
+                        <option value="sem_registro">Sem registro de condição</option>
+                    </Form.Select>
+                </Col>
             </Row>
 
             {error && <Alert variant="danger">{error}</Alert>}
@@ -110,13 +127,14 @@ const Semeaduras: React.FC = () => {
                                 <th>Estufa</th>
                                 <th>Espécies</th>
                                 <th className="text-end">Plantas</th>
+                                <th>Condição</th>
                                 {status !== 'ativa' && <th>Situação</th>}
                             </tr>
                         </thead>
                         <tbody>
                             {semeaduras.length === 0 && (
                                 <tr>
-                                    <td colSpan={status !== 'ativa' ? 5 : 4} className="text-center text-muted py-4">
+                                    <td colSpan={status !== 'ativa' ? 6 : 5} className="text-center text-muted py-4">
                                         Nenhuma semeadura encontrada.
                                     </td>
                                 </tr>
@@ -136,6 +154,7 @@ const Semeaduras: React.FC = () => {
                                         ))}
                                     </td>
                                     <td className="text-end">{formatarInteiro(s.total_atual)}</td>
+                                    <td><CondicaoBadge condicao={s.condicao_atual} comData /></td>
                                     {status !== 'ativa' && (
                                         <td>
                                             <Badge bg={s.status === 'ativa' ? 'success' : 'secondary'}>
@@ -151,6 +170,7 @@ const Semeaduras: React.FC = () => {
                                 <tr className="table-total">
                                     <td colSpan={3}>Total ({semeaduras.length} semeaduras)</td>
                                     <td className="text-end">{formatarInteiro(total)}</td>
+                                    <td />
                                     {status !== 'ativa' && <td />}
                                 </tr>
                             </tfoot>
