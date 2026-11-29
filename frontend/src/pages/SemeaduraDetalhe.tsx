@@ -105,7 +105,8 @@ const SemeaduraDetalhe: React.FC = () => {
     }
 
     const ativa = semeadura.status === 'ativa';
-    const semHistorico = historico.every(e => e.tipo === 'cadastro');
+    // Ajustes, mudanças de estufa e registros de condição contam como histórico (a API recusa a exclusão)
+    const semHistorico = historico.every(e => e.tipo === 'cadastro') && semeadura.condicao_atual === null;
     const atualizar = (s: Semeadura) => {
         setSemeadura(s);
         semeaduraService.historico(s.id).then(res => setHistorico(res.data.data ?? [])).catch(() => undefined);
