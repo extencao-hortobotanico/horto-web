@@ -1,7 +1,7 @@
 import { IBaseProtocol } from 'pg-promise';
 import db from '../db/database';
 import {
-    ESTACOES, Especie, EspecieDetalhe, EspecieInput, Estacao, EstufaComEspecie, FiltroEspecies,
+    ESTACOES, Especie, EspecieDetalhe, EspecieInput, Estacao, EstufaComEspecie, FiltroEspecies, FotoCondicaoEspecie,
     ProcedimentoInput, ResultadoExclusao, TIPOS_PROCEDIMENTO, TipoProcedimento
 } from '../interface/especie';
 import { hoje } from '../utils/data';
@@ -79,6 +79,31 @@ export class EspecieService {
             filtro.estacao = estacao as FiltroEspecies['estacao'];
         }
         return filtro;
+    }
+
+    /**
+     * RF54: fotos de condição mais recentes das semeaduras **ativas** com a espécie (para ver como ela
+     * está no horto). Null se a espécie não existe.
+     */
+    public async fotosRecentes(id: number, limite: number): Promise<FotoCondicaoEspecie[] | null> {
+        if (!await this.buscarPorId(id)) return null;
+        return db.any(
+            `SELECT c.cond_id AS condicao_id, s.seme_id AS semeadura_id, c.cond_classificacao AS classificacao,
+                    c.cond_data::text AS data, c.cond_observacao AS observacao, e.estu_identificacao AS estufa,
+                    u.usua_nome AS responsavel,
+                    '/uploads/' || c.cond_foto AS url,
+                    '/uploads/' || CASE WHEN c.cond_foto LIKE '%.webp' THEN replace(c.cond_foto, '.webp', '_mini.webp')
+                                        ELSE c.cond_foto END AS url_miniatura
+             FROM cond_condicao c
+             JOIN seme_semeadura s ON s.seme_id = c.cond_seme_id AND s.seme_status = 'ativa'
+             JOIN estu_estufa e ON e.estu_id = s.seme_estu_id
+             LEFT JOIN usua_usuario u ON u.usua_id = c.cond_usua_id
+             WHERE c.cond_foto IS NOT NULL
+               AND EXISTS (SELECT 1 FROM sees_semeadura_especie se WHERE se.sees_seme_id = s.seme_id AND se.sees_espe_id = $1)
+             ORDER BY c.cond_data DESC, c.cond_id DESC
+             LIMIT $2`,
+            [id, limite]
+        );
     }
 
     /** RF13: estufas com plantas da espécie nas semeaduras ativas. Null se a espécie não existe. */

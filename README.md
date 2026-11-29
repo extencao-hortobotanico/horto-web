@@ -163,6 +163,7 @@ A área (m²) é calculada pelo banco (`comprimento × largura`). O total de pla
 | POST   | `/api/especies`      | administrador | `{ nome_popular, nome_cientifico?, familia?, observacoes?, estacoes?, procedimentos? }` |
 | PUT    | `/api/especies/:id`  | administrador | mesmos campos; estações e procedimentos são substituídos pelas listas enviadas |
 | DELETE | `/api/especies/:id`  | administrador | exclui; se houver semeaduras registradas, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
+| GET    | `/api/especies/:id/fotos-recentes` | autenticado | RF54: fotos de condição mais recentes das semeaduras ativas com a espécie (`?limite=`, padrão 12, máximo 48) |
 | GET    | `/api/especies/:id/fotos` | autenticado | RF22: fotos de referência (`tipo`: `boa` \| `ruim`, `url`, `url_miniatura`) |
 | POST   | `/api/especies/:id/fotos` | administrador | RF22/RF43: `multipart/form-data` com `tipo` e o arquivo em `foto` (até 10 por tipo) |
 | DELETE | `/api/especies/:id/fotos/:fotoId` | administrador | exclui a foto e o arquivo |
@@ -273,6 +274,7 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 - Use o middleware `uploadImagem('campo', obrigatorio)` de `src/middleware/upload.middleware.ts`, **depois** de `authenticate`/`authorizeAdmin`. Ele aceita JPG, PNG e WEBP de até 5 MB (RF43), confere a assinatura do arquivo (o tipo enviado pelo navegador pode ser falso) e, com o `sharp`, grava a foto em WEBP (até 1600 px) e a miniatura `<uuid>_mini.webp` (até 400 px), com a orientação corrigida e **sem os metadados do aparelho** (EXIF, inclusive GPS — RF50). Em `req.file.filename` fica o nome da foto gravada. As imagens ficam em `/uploads/<arquivo>`: proxy no Vite e no Nginx (`location ^~ /uploads/`, com `client_max_body_size`) e volume `uploads` no `docker-compose.yml`.
 - Grave no banco só o nome do arquivo (com `CHECK` do formato UUID) e devolva a URL `'/uploads/' || <coluna>` e a da miniatura (nas listas e prévias, use sempre a miniatura). Fotos de antes da issue 27 (jpg/png) não têm miniatura: a API devolve a própria foto.
 - Se a operação falhar depois do upload, apague o arquivo com `removerUpload(req.file?.filename)` no `catch` do controller. Ao excluir o registro, apague o arquivo **depois** do commit.
+- Para **exibir** fotos, use miniaturas que abrem o `<VisualizadorFotos>` (tela cheia, legenda, navegação, zoom e, com `especiesComparacao`, o botão "Comparar" com as referências — RF51, RF52); para várias fotos com data e condição, a `<GaleriaFotos>`. Não abra a foto numa aba nova.
 - No frontend, use o `<SeletorFoto>` (`src/components/SeletorFoto.tsx`): ele oferece galeria e, no celular, câmera (RF48), e entrega a foto já reduzida no navegador por `prepararImagem()` (`src/utils/imagem.ts`), porque fotos de celular passam de 5 MB (RF47). Envie com `FormData`.
 
 **Exclusão de registros com histórico**

@@ -255,3 +255,225 @@
     border: 1px solid var(--border);
     object-fit: cover;
 }
+
+/* Visualizador de fotos (RF51, RF52): tela cheia, fundo escuro */
+.visualizador .modal-content {
+    background: #111;
+    color: #f1f1f1;
+    display: flex;
+    flex-direction: column;
+}
+
+.visualizador-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    flex-shrink: 0;
+}
+
+.visualizador-contador {
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.visualizador-corpo {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.visualizador-palco {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: pan-y; /* deslizar na horizontal troca de foto */
+}
+
+.visualizador-palco img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+    cursor: zoom-in;
+}
+
+/* Ampliado: tamanho real (até 1600 px), arrastando para ver os detalhes */
+.visualizador-palco.ampliado {
+    overflow: auto;
+    display: block;
+    touch-action: auto;
+}
+
+.visualizador-palco.ampliado img {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+}
+
+.visualizador-seta {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 18px;
+}
+
+.visualizador-seta.esquerda { left: 10px; }
+.visualizador-seta.direita { right: 10px; }
+
+.visualizador-palco.ampliado .visualizador-seta {
+    position: fixed;
+}
+
+.visualizador-legenda {
+    padding: 10px 16px 14px;
+    font-size: 14px;
+    flex-shrink: 0;
+    max-height: 30vh;
+    overflow-y: auto;
+}
+
+.visualizador-detalhe {
+    opacity: 0.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Comparação: lado a lado no computador, uma embaixo da outra no celular */
+.visualizador-comparacao {
+    width: 40%;
+    max-width: 520px;
+    overflow-y: auto;
+    padding: 0 14px 14px;
+    border-left: 1px solid #333;
+}
+
+@media (max-width: 768px) {
+    .visualizador-corpo.comparando {
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
+    .visualizador-corpo.comparando .visualizador-palco {
+        flex: none;
+        height: 45vh;
+    }
+
+    .visualizador-comparacao {
+        width: auto;
+        max-width: none;
+        border-left: none;
+        border-top: 1px solid #333;
+        padding-top: 10px;
+        overflow: visible;
+    }
+}
+
+.comparacao-especie {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.comparacao-bloco {
+    margin-bottom: 14px;
+}
+
+.comparacao-titulo {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.comparacao-boa { color: #6fcf97; }
+.comparacao-ruim { color: #f28b82; }
+
+.comparacao-foto {
+    width: 100%;
+    max-height: 34vh;
+    object-fit: contain;
+    background: #000;
+    border-radius: var(--radius-sm);
+}
+
+.comparacao-miniaturas {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    overflow-x: auto;
+}
+
+.comparacao-miniaturas button {
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background: none;
+    flex-shrink: 0;
+}
+
+.comparacao-miniaturas button.ativa { border-color: #fff; }
+
+.comparacao-miniaturas img {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 2px;
+    display: block;
+}
+
+.comparacao-vazio {
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+/* Galerias (RF53, RF54): miniatura com data e condição */
+.galeria-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.galeria-item {
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    overflow: hidden;
+    text-align: left;
+}
+
+.galeria-item img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+}
+
+.galeria-item-legenda {
+    padding: 4px 6px 6px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.galeria-boa { border-bottom: 3px solid var(--bs-success); }
+.galeria-ruim { border-bottom: 3px solid var(--bs-danger); }
+
+/* Miniaturas clicáveis (abrem o visualizador) */
+.foto-botao {
+    padding: 0;
+    border: none;
+    background: none;
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: zoom-in;
+}

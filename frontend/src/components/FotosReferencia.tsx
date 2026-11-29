@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleCheck, faCircleXmark, faTrash } from '@fortawesome/free-solid-svg-icons';
 import ConfirmModal from './ConfirmModal';
 import SeletorFoto from './SeletorFoto';
+import VisualizadorFotos, { FotoVisual } from './VisualizadorFotos';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
@@ -32,6 +33,7 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
     const [enviando, setEnviando] = useState<TipoFoto | null>(null);
     const [alvoExclusao, setAlvoExclusao] = useState<FotoReferencia | null>(null);
     const [excluindo, setExcluindo] = useState(false);
+    const [aberta, setAberta] = useState<number | null>(null); // RF51: índice no visualizador
 
     const carregar = useCallback(async () => {
         try {
@@ -79,6 +81,12 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
         }
     };
 
+    // Visualizador: primeiro as boas, depois as ruins (mesma ordem da tela)
+    const ordenadas = [...fotos.filter(f => f.tipo === 'boa'), ...fotos.filter(f => f.tipo === 'ruim')];
+    const visuais: FotoVisual[] = ordenadas.map(f => ({
+        chave: f.id, url: f.url, titulo: TIPO_FOTO_LABEL[f.tipo], detalhes: [f.nome_original],
+    }));
+
     if (carregando) return <div className="text-center py-3"><Spinner animation="border" size="sm" /></div>;
     if (error) return <Alert variant="danger" className="mb-0">{error}</Alert>;
     if (!podeEditar && fotos.length === 0) return <p className="text-muted mb-0">{vazio}</p>;
@@ -97,9 +105,10 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
                             <div className="fotos-grade">
                                 {lista.map(f => (
                                     <div key={f.id} className="foto-miniatura">
-                                        <a href={f.url} target="_blank" rel="noreferrer" title={f.nome_original ?? 'Abrir foto'}>
+                                        <button type="button" className="foto-botao" title={f.nome_original ?? 'Abrir foto'}
+                                                onClick={() => setAberta(ordenadas.findIndex(o => o.id === f.id))}>
                                             <img src={f.url_miniatura} alt={`${TIPO_FOTO_LABEL[tipo]}${f.nome_original ? `: ${f.nome_original}` : ''}`} loading="lazy" />
-                                        </a>
+                                        </button>
                                         {podeEditar && (
                                             <Button size="sm" variant="light" className="foto-excluir" title="Excluir foto"
                                                     aria-label="Excluir foto" onClick={() => setAlvoExclusao(f)}>
@@ -124,6 +133,8 @@ const FotosReferencia: React.FC<Props> = ({ especieId, editavel, vazio = 'Nenhum
                     );
                 })}
             </Row>
+
+            <VisualizadorFotos fotos={visuais} indice={aberta} onFechar={() => setAberta(null)} />
 
             <ConfirmModal
                 show={!!alvoExclusao}

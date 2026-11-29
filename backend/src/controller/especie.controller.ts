@@ -86,6 +86,22 @@ export class EspecieController {
         }
     }
 
+    /** RF54: ?limite= (padrão 12, máximo 48) */
+    public async fotosRecentes(req: Request, res: Response): Promise<void> {
+        try {
+            const id = parseId(req.params.id);
+            const limite = req.query.limite ? Math.min(parseId(req.query.limite, 'limite'), 48) : 12;
+            const fotos = await this.especieService.fotosRecentes(id, limite);
+            if (!fotos) {
+                res.status(404).json({ success: false, message: 'Espécie não encontrada' });
+                return;
+            }
+            res.status(200).json({ success: true, data: fotos, message: 'Fotos encontradas com sucesso' });
+        } catch (error) {
+            responderErro(res, error, 'Erro ao buscar as fotos recentes da espécie');
+        }
+    }
+
     /** RF13 */
     public async estufas(req: Request, res: Response): Promise<void> {
         try {
