@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => {
     const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
 
-    // Em dev, /api é repassado para o backend. No Docker o alvo é http://backend:3002.
+    // Em dev, /api e /uploads são repassados para o backend. No Docker o alvo é http://backend:3002.
     const apiTarget = env.VITE_PROXY_TARGET || 'http://localhost:3002'
 
     return {
@@ -15,6 +15,11 @@ export default defineConfig(({ mode }) => {
             host: true,
             proxy: {
                 '/api': {
+                    target: apiTarget,
+                    changeOrigin: true,
+                },
+                // Imagens enviadas (RF22, RF23)
+                '/uploads': {
                     target: apiTarget,
                     changeOrigin: true,
                 },

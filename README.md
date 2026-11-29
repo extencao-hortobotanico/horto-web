@@ -144,56 +144,77 @@ Rotas protegidas exigem o header `Authorization: Bearer <token>`, obtido no logi
 
 | Método | Rota                | Acesso        | Descrição |
 |--------|---------------------|---------------|-----------|
-| GET    | `/api/estufas`      | autenticado   | lista as estufas (com a área calculada) |
-| GET    | `/api/estufas/:id`  | autenticado   | detalhe |
+| GET    | `/api/estufas`      | autenticado   | RF04: lista as estufas, com a área, `total_plantas` (RF03) e `semeaduras_ativas` |
+| GET    | `/api/estufas/:id`  | autenticado   | detalhe, com os mesmos totais |
+| GET    | `/api/estufas/:id/conteudo` | autenticado | RF05: `{ semeaduras, especies }`: semeaduras ativas (com a condição atual) e o total de cada espécie |
 | POST   | `/api/estufas`      | administrador | `{ identificacao, comprimento, largura }` (metros, > 0) |
 | PUT    | `/api/estufas/:id`  | administrador | `{ identificacao, comprimento, largura }` |
 | DELETE | `/api/estufas/:id`  | administrador | exclui; bloqueada (409) se houver semeaduras ativas |
 
-A área (m²) é calculada pelo banco (`comprimento × largura`). Uma estufa sem nenhum registro vinculado é excluída de fato; se tiver histórico (ex.: semeaduras encerradas), é apenas desativada e deixa de aparecer nas listagens (RF07).
+A área (m²) é calculada pelo banco (`comprimento × largura`). O total de plantas soma as quantidades atuais das semeaduras **ativas** (as encerradas não entram). Uma estufa sem nenhum registro vinculado é excluída de fato; se tiver histórico (ex.: semeaduras encerradas), é apenas desativada e deixa de aparecer nas listagens (RF07).
 
 ### Espécies
 
 | Método | Rota                 | Acesso        | Descrição |
 |--------|----------------------|---------------|-----------|
-| GET    | `/api/especies`      | autenticado   | lista as espécies ativas (com o período de cultivo) |
+| GET    | `/api/especies`      | autenticado   | RF12: espécies ativas (com o período de cultivo); filtros `?busca=` (nome popular ou científico) e `estacao=primavera\|verao\|outono\|inverno\|agora` |
 | GET    | `/api/especies/:id`  | autenticado   | detalhe, com os procedimentos de cultivo |
+| GET    | `/api/especies/:id/estufas` | autenticado | RF13: estufas com plantas da espécie nas semeaduras ativas (`total`, `semeaduras`) |
 | POST   | `/api/especies`      | administrador | `{ nome_popular, nome_cientifico?, familia?, observacoes?, estacoes?, procedimentos? }` |
 | PUT    | `/api/especies/:id`  | administrador | mesmos campos; estações e procedimentos são substituídos pelas listas enviadas |
 | DELETE | `/api/especies/:id`  | administrador | exclui; se houver semeaduras registradas, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
+| GET    | `/api/especies/:id/fotos` | autenticado | RF22: fotos de referência (`tipo`: `boa` \| `ruim`, `url`) |
+| POST   | `/api/especies/:id/fotos` | administrador | RF22/RF43: `multipart/form-data` com `tipo` e o arquivo em `foto` (até 10 por tipo) |
+| DELETE | `/api/especies/:id/fotos/:fotoId` | administrador | exclui a foto e o arquivo |
 
 - `estacoes`: lista com `primavera`, `verao`, `outono`, `inverno` (RF09). As 4 estações significam "ano inteiro"; lista vazia, período não informado.
 - `procedimentos`: lista ordenada de `{ tipo, descricao }`, com `tipo` entre `semeadura`, `plantio`, `rega`, `adubacao`, `poda`, `outro` (RF11).
 - Espécies desativadas (RF15) somem das listagens e das listas de escolha, mas continuam referenciadas no histórico das semeaduras.
+- **RF10:** a página da espécie avisa quando hoje está fora do período de cultivo, e a lista mostra um ícone. `estacao=agora` filtra as espécies cultiváveis na estação de hoje. Espécies sem período informado não geram aviso e não entram no filtro por estação.
 - Estações do ano (hemisfério sul): use `estacaoDaData(data)` e `dentroDoPeriodo(especie, data)` de `src/utils/estacao.ts` nos alertas de período de cultivo (RF10, RF17). Ambas aceitam o texto `YYYY-MM-DD` ou um `Date` (veja **Datas** em *Padrões obrigatórios*).
 
 ### Semeaduras
 
 | Método | Rota                   | Acesso        | Descrição |
 |--------|------------------------|---------------|-----------|
-| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras; filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id` |
+| GET    | `/api/semeaduras`      | autenticado   | lista as semeaduras, com a condição atual (RF25); filtros `?status=ativa\|encerrada\|todas` (padrão `ativa`), `estufa_id`, `especie_id`, `condicao=boa\|ruim\|sem_registro` |
 | GET    | `/api/semeaduras/:id`  | autenticado   | detalhe, com as espécies e as quantidades semeada e atual |
+| GET    | `/api/semeaduras/:id/historico` | autenticado | cadastro, ajustes, mudanças de estufa e encerramento, em ordem cronológica |
 | POST   | `/api/semeaduras`      | administrador | `{ data, estufa_id, especies: [{ especie_id, quantidade }] }`; a resposta traz `avisos` (RF17) |
+| POST   | `/api/semeaduras/:id/ajustes` | administrador | RF18: `{ semeadura_especie_id, sentido: aumento\|reducao, quantidade, motivo, observacao?, data }` |
+| POST   | `/api/semeaduras/:id/mudar-estufa` | administrador | RF19: `{ estufa_destino_id, data }`; move a semeadura inteira |
+| POST   | `/api/semeaduras/:id/encerrar` | administrador | RF20: `{ data, motivo }`; só quando não restam plantas |
+| GET    | `/api/semeaduras/:id/condicoes` | autenticado | RF24: histórico de condição em ordem cronológica, com `foto_url` |
+| POST   | `/api/semeaduras/:id/condicoes` | administrador | RF21/RF23: `multipart/form-data` com `classificacao` (`boa`\|`ruim`), `data`, `observacao?` e a foto opcional em `foto` |
+| DELETE | `/api/semeaduras/:id/condicoes/:condicaoId` | administrador | exclui um registro feito por engano (e a foto) |
 | DELETE | `/api/semeaduras/:id`  | administrador | exclui um cadastro feito por engano; com histórico, responde 409 (encerre a semeadura) |
 
 - `data`: `YYYY-MM-DD`, não pode ser futura. Quantidades: inteiros de 1 a 1.000.000; cada espécie aparece uma vez.
 - **RF17:** para cada espécie fora do período de cultivo na data, `avisos` traz uma mensagem. O cadastro nunca é bloqueado. O formulário mostra o mesmo aviso antes de salvar, com a cópia da regra em `frontend/src/utils/estacao.ts`.
 - A estufa e as espécies precisam estar ativas. Elas ficam travadas (`FOR KEY SHARE`) durante o cadastro: uma exclusão concorrente espera, e a semeadura não fica ligada a um registro desativado. Use o mesmo cuidado ao ligar registros novos a estufas ou espécies.
+- **RF18:** `motivo` entre `perda`, `entrega_prefeitura` (as duas só reduzem), `correcao_contagem` e `outro` (exige `observacao`). A quantidade atual nunca fica negativa.
+- **RF19:** o responsável é o usuário logado. A data não pode ser anterior à última mudança de estufa. **RF20:** a data não pode ser anterior ao último registro. Semeaduras encerradas não aceitam novos ajustes nem mudanças (409).
+- Ajustes, mudanças e encerramento travam a semeadura (`FOR UPDATE`), para que dois registros simultâneos não passem juntos pelas checagens de saldo e de encerramento.
+- **Condição (RF21 a RF25):** ligada à semeadura, então acompanha as mudanças de estufa (RF19). A condição atual é a de data mais recente (view `vw_semeadura_condicao_atual`). Semeaduras encerradas não recebem nem perdem registros (409).
 - Exclusão de estufa (RF07): recusada com semeaduras ativas; com semeaduras encerradas, a estufa é desativada. Espécie (RF15): com qualquer semeadura, é desativada.
 
 ### Inventário
 
 | Método | Rota              | Acesso        | Descrição |
 |--------|-------------------|---------------|-----------|
-| GET    | `/api/itens`      | autenticado   | lista os itens ativos, com o saldo atual |
+| GET    | `/api/itens`      | autenticado   | RF30: itens ativos com o saldo atual; filtros `?busca=` (nome), `categoria`, `localizacao` |
 | GET    | `/api/itens/:id`  | autenticado   | detalhe do item, com o saldo atual |
+| GET    | `/api/itens/:id/movimentacoes` | autenticado | RF31: histórico, do mais recente ao mais antigo, com o saldo depois de cada movimentação |
+| POST   | `/api/itens/:id/movimentacoes` | administrador | RF28: `{ tipo, quantidade?, sentido?, local_destino?, data, motivo }` |
 | POST   | `/api/itens`      | administrador | `{ nome, categoria, unidade, unidade_outra?, localizacao, quantidade_inicial }` |
-| PUT    | `/api/itens/:id`  | administrador | `{ nome, categoria, unidade, unidade_outra?, localizacao }` (o saldo não é editável) |
+| PUT    | `/api/itens/:id`  | administrador | `{ nome, categoria, unidade, unidade_outra? }` (saldo e localização mudam só por movimentações) |
 | DELETE | `/api/itens/:id`  | administrador | exclui; se houver movimentações além do saldo inicial, apenas desativa (`data.resultado`: `excluida` \| `desativada`) |
 
 - `categoria`: `semente`, `adubo`, `ferramenta`, `equipamento` ou `outro` (RF26). `localizacao`: `deposito`, `galpao` ou `area_livre` (RF27), sem relação com as estufas.
 - `unidade`: `unidade`, `pacote`, `saco`, `caixa` (quantidades inteiras), `kg`, `g`, `l`, `ml` ou `outro` (até 3 casas). Com `outro`, `unidade_outra` traz o texto digitado (até 20 caracteres); nas demais, é `null`. Valide quantidades com `validarQuantidade(valor, campo, unidade)` de `item.service.ts`, que aplica essa regra; a tabela de casas (`CASAS_UNIDADE`) existe igual no backend (`interface/item.ts`) e no frontend (`types/index.ts`). Trocar para uma unidade inteira é recusado se o saldo atual for fracionado.
 - `quantidade_inicial`: maior ou igual a zero, com as casas permitidas pela unidade. Não é guardada no item: vira a primeira movimentação (`entrada` com `moin_inicial = true`, motivo "Saldo inicial"). Zero não gera movimentação.
+- **Movimentações (RF28):** `entrada` e `saida` com `quantidade` (casas da unidade); `ajuste` com `quantidade` e `sentido: aumento|reducao`; `transferencia` com `local_destino`, que **move o item inteiro**: grava a origem (local atual), o destino e o saldo como quantidade movida, e atualiza `item_localizacao`. A `data` não pode ser futura nem anterior ao cadastro do item; o `motivo` é obrigatório; o responsável é o usuário logado.
+- **Saldo nunca negativo:** a movimentação trava o item (`FOR UPDATE`), confere o saldo final e, depois de gravar, o saldo acumulado em cada data. Uma saída com data retroativa que deixaria o saldo negativo no meio do histórico é recusada.
 - O saldo (RF29) vem sempre da view `vw_item_saldo`, que soma as movimentações de `moin_movimentacao_inventario`. Entradas somam, saídas subtraem, ajustes somam com sinal e transferências não alteram o saldo.
 - Os métodos de `ItemService` (`criar`, `atualizar`, `excluir`) aceitam uma transação já aberta, para operações que precisem criar ou alterar itens junto com outros dados.
 
@@ -246,6 +267,13 @@ Problemas que já apareceram em revisões de código. Siga desde o início para 
 
 **Datas**
 - Datas sem horário (`YYYY-MM-DD`, vindas do corpo da requisição ou de `<input type="date">`) não devem passar por `new Date(texto)`: ele lê o texto como meia-noite UTC, que no fuso do servidor (`America/Sao_Paulo`) ainda é o dia anterior. Valide com `validarData(valor, 'Campo', { permitirFutura, minima })` de `src/utils/data.ts`, que devolve o texto pronto para gravar, e use `hoje()` para a data atual. Nas consultas, selecione as colunas `DATE` como texto (`<coluna>::text AS data`): assim a API sempre responde `YYYY-MM-DD`, e o frontend formata com `formatarData()`. Os helpers de `src/utils/estacao.ts` aceitam o texto direto.
+- Para o **dia de um timestamp** (ex.: `criado_em`), use `diaLocal(timestamp)` de `frontend/src/utils/data.ts`. Não use `.slice(0, 10)`: ele dá o dia em UTC, que depois das 21h de Brasília já é o dia seguinte.
+
+**Imagens (uploads)**
+- Use o middleware `uploadImagem('campo', obrigatorio)` de `src/middleware/upload.middleware.ts`, **depois** de `authenticate`/`authorizeAdmin`. Ele aceita JPG, PNG e WEBP de até 5 MB (RF43), confere a assinatura do arquivo (o tipo enviado pelo navegador pode ser falso) e grava em `uploads/` com nome UUID. As imagens ficam em `/uploads/<arquivo>`: proxy no Vite e no Nginx (`location ^~ /uploads/`, com `client_max_body_size`) e volume `uploads` no `docker-compose.yml`.
+- Grave no banco só o nome do arquivo (com `CHECK` do formato UUID) e devolva a URL `'/uploads/' || <coluna>`.
+- Se a operação falhar depois do upload, apague o arquivo com `removerUpload(req.file?.filename)` no `catch` do controller. Ao excluir o registro, apague o arquivo **depois** do commit.
+- No frontend, valide antes de enviar com `validarImagem(arquivo)` (`src/utils/imagem.ts`) e envie com `FormData`.
 
 **Exclusão de registros com histórico**
 - Verificação + exclusão rodam numa única transação (`db.tx`), com a linha travada (`SELECT ... FOR UPDATE`). Sem isso, um registro vinculado criado entre a verificação e o `DELETE` escapa da regra.

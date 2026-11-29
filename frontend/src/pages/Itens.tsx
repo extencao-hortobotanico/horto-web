@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Spinner, Table } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import { Alert, Button, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
@@ -8,32 +8,59 @@ import ConfirmModal from '../components/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { mensagemErro } from '../services/api';
-import { itemService } from '../services/itemService';
-import { CATEGORIA_ITEM_LABEL, Item, LOCALIZACAO_ITEM_LABEL } from '../types';
+import { FiltroItens, itemService } from '../services/itemService';
+import {
+    CATEGORIA_ITEM_LABEL, CATEGORIAS_ITEM, CategoriaItem, Item, LOCALIZACAO_ITEM_LABEL, LOCALIZACOES_ITEM, LocalizacaoItem
+} from '../types';
 import { formatarQuantidade, formatarUnidade } from '../utils/formatadores';
 
-/** Itens do inventário (todos os usuários) com edição e exclusão para o administrador. */
+/** RF30: itens do inventário com saldo, busca por nome e filtros (todos os usuários). */
 const Itens: React.FC = () => {
     const { isAdmin } = useAuth();
     const toast = useToast();
+    // Filtros na URL: o "voltar" do navegador mantém a seleção
+    const [params, setParams] = useSearchParams();
+    const categoria = (params.get('categoria') ?? '') as CategoriaItem | '';
+    const localizacao = (params.get('localizacao') ?? '') as LocalizacaoItem | '';
+    const buscaUrl = params.get('busca') ?? '';
+    const [busca, setBusca] = useState(buscaUrl);
     const [itens, setItens] = useState<Item[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [alvoExclusao, setAlvoExclusao] = useState<Item | null>(null);
     const [excluindo, setExcluindo] = useState(false);
 
+    const alterarFiltro = useCallback((nome: string, valor: string) =>
+        setParams(atual => {
+            const novo = new URLSearchParams(atual);
+            if (valor) novo.set(nome, valor); else novo.delete(nome);
+            return novo;
+        }, { replace: true }), [setParams]);
+
+    // Busca por nome: espera a pessoa parar de digitar antes de consultar a API
+    useEffect(() => {
+        const timer = setTimeout(() => alterarFiltro('busca', busca.trim()), 350);
+        return () => clearTimeout(timer);
+    }, [busca, alterarFiltro]);
+
+    const filtrando = !!(buscaUrl || categoria || localizacao);
+
     const carregar = useCallback(async () => {
         setLoading(true);
         setError('');
         try {
-            const response = await itemService.listar();
+            const filtro: FiltroItens = {};
+            if (buscaUrl) filtro.busca = buscaUrl;
+            if (categoria) filtro.categoria = categoria;
+            if (localizacao) filtro.localizacao = localizacao;
+            const response = await itemService.listar(filtro);
             setItens(response.data.data ?? []);
         } catch (err) {
             setError(mensagemErro(err, 'Erro ao buscar itens'));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [buscaUrl, categoria, localizacao]);
 
     useEffect(() => {
         carregar();
@@ -73,6 +100,32 @@ const Itens: React.FC = () => {
                 </AdminOnly>
             </div>
 
+            <Row className="g-2 mb-3">
+                <Col xs={12} md={5}>
+                    <Form.Control
+                        type="search"
+                        placeholder="Buscar por nome..."
+                        aria-label="Buscar item por nome"
+                        value={busca}
+                        onChange={e => setBusca(e.target.value)}
+                    />
+                </Col>
+                <Col xs={6} md={3}>
+                    <Form.Select aria-label="Filtrar por categoria" value={categoria}
+                                 onChange={e => alterarFiltro('categoria', e.target.value)}>
+                        <option value="">Todas as categorias</option>
+                        {CATEGORIAS_ITEM.map(c => <option key={c} value={c}>{CATEGORIA_ITEM_LABEL[c]}</option>)}
+                    </Form.Select>
+                </Col>
+                <Col xs={6} md={3}>
+                    <Form.Select aria-label="Filtrar por localização" value={localizacao}
+                                 onChange={e => alterarFiltro('localizacao', e.target.value)}>
+                        <option value="">Todos os locais</option>
+                        {LOCALIZACOES_ITEM.map(l => <option key={l} value={l}>{LOCALIZACAO_ITEM_LABEL[l]}</option>)}
+                    </Form.Select>
+                </Col>
+            </Row>
+
             {error && <Alert variant="danger">{error}</Alert>}
 
             {loading ? (
@@ -93,13 +146,13 @@ const Itens: React.FC = () => {
                             {itens.length === 0 && (
                                 <tr>
                                     <td colSpan={colunas} className="text-center text-muted py-4">
-                                        Nenhum item cadastrado.
+                                        {filtrando ? 'Nenhum item encontrado com estes filtros.' : 'Nenhum item cadastrado.'}
                                     </td>
                                 </tr>
                             )}
                             {itens.map(i => (
                                 <tr key={i.id}>
-                                    <td className="fw-medium">{i.nome}</td>
+                                    <td><Link to={`/inventario/${i.id}`} className="fw-medium">{i.nome}</Link></td>
                                     <td>{CATEGORIA_ITEM_LABEL[i.categoria]}</td>
                                     <td>{LOCALIZACAO_ITEM_LABEL[i.localizacao]}</td>
                                     <td className="text-end text-nowrap">

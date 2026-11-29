@@ -2,25 +2,35 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Badge, Card, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPen } from '@fortawesome/free-solid-svg-icons';
+import { faPen, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import FotosReferencia from '../components/FotosReferencia';
 import { mensagemErro } from '../services/api';
 import { especieService } from '../services/especieService';
-import { EspecieDetalhe as Especie, TIPO_PROCEDIMENTO_LABEL } from '../types';
-import { formatarPeriodo } from '../utils/formatadores';
+import { EspecieDetalhe as Especie, EstufaComEspecie, TIPO_PROCEDIMENTO_LABEL } from '../types';
+import { hoje } from '../utils/data';
+import { dentroDoPeriodo, estacaoDaData, nomeEstacao } from '../utils/estacao';
+import { formatarInteiro, formatarPeriodo } from '../utils/formatadores';
 
-/** Ficha da espécie: dados, período de cultivo (RF09) e procedimentos (RF11). Visível a todos. */
+/**
+ * RF13: ficha da espécie — dados, período de cultivo com aviso fora de época (RF10), estufas onde há
+ * plantas, fotos de referência (RF22) e procedimentos (RF11). Visível a todos.
+ */
 const EspecieDetalhe: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [especie, setEspecie] = useState<Especie | null>(null);
+    const [estufas, setEstufas] = useState<EstufaComEspecie[]>([]);
     const [error, setError] = useState('');
     const [carregando, setCarregando] = useState(true);
 
     useEffect(() => {
         setCarregando(true);
         setError('');
-        especieService.buscar(Number(id))
-            .then(res => setEspecie(res.data.data!))
+        Promise.all([especieService.buscar(Number(id)), especieService.estufas(Number(id))])
+            .then(([resEspecie, resEstufas]) => {
+                setEspecie(resEspecie.data.data!);
+                setEstufas(resEstufas.data.data ?? []);
+            })
             .catch(err => setError(mensagemErro(err, 'Erro ao carregar espécie')))
             .finally(() => setCarregando(false));
     }, [id]);
@@ -40,6 +50,10 @@ const EspecieDetalhe: React.FC = () => {
             </div>
         );
     }
+
+    // RF10: hoje fora do período informado (espécie sem período não gera aviso)
+    const estacaoHoje = estacaoDaData(hoje());
+    const foraDoPeriodo = !dentroDoPeriodo(especie, hoje());
 
     return (
         <div className="form-page">
@@ -61,6 +75,14 @@ const EspecieDetalhe: React.FC = () => {
                 </div>
             </div>
 
+            {foraDoPeriodo && (
+                <Alert variant="warning">
+                    <FontAwesomeIcon icon={faTriangleExclamation} className="me-2" />
+                    Hoje é {nomeEstacao(estacaoHoje)}, fora do período de cultivo desta espécie
+                    ({formatarPeriodo(especie.estacoes).toLowerCase()}). O cultivo pode não ser adequado no momento.
+                </Alert>
+            )}
+
             <Card className="mb-3">
                 <Card.Body>
                     <dl className="dados-lista">
@@ -71,6 +93,35 @@ const EspecieDetalhe: React.FC = () => {
                         <dt>Observações</dt>
                         <dd className="texto-longo">{especie.observacoes ?? '—'}</dd>
                     </dl>
+                </Card.Body>
+            </Card>
+
+            <Card className="mb-3">
+                <Card.Body>
+                    <h2 className="mb-3">Onde há plantas</h2>
+                    {estufas.length === 0 ? (
+                        <p className="text-muted mb-0">Nenhuma planta desta espécie nas semeaduras ativas.</p>
+                    ) : (
+                        <ul className="list-unstyled mb-0">
+                            {estufas.map(e => (
+                                <li key={e.estufa_id} className="d-flex justify-content-between py-1 border-bottom">
+                                    <Link to={`/estufas/${e.estufa_id}`}>{e.identificacao}</Link>
+                                    <span>
+                                        <strong>{formatarInteiro(e.total)}</strong>
+                                        <span className="text-muted small"> planta(s) em {e.semeaduras} semeadura(s)</span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card.Body>
+            </Card>
+
+            <Card className="mb-3">
+                <Card.Body>
+                    <h2 className="mb-1">Fotos de referência</h2>
+                    <p className="text-muted small mb-3">Para comparar com as plantas ao registrar a condição.</p>
+                    <FotosReferencia especieId={especie.id} />
                 </Card.Body>
             </Card>
 
