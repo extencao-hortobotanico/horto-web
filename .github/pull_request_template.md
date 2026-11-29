@@ -25,5 +25,6 @@ Closes #
 - [ ] Datas `YYYY-MM-DD` tratadas como texto ou `DATE` do banco, nunca convertidas com `new Date(texto)`
 - [ ] Exclusões com verificação de vínculos dentro de `db.tx` + `FOR UPDATE`; registros com histórico são desativados, não apagados
 - [ ] Registros que apontam para estufa, espécie ou item conferem que ele está ativo e o travam com `FOR KEY SHARE` na mesma transação
+- [ ] Uploads com `uploadImagem` (depois da autenticação); o arquivo é apagado se a operação falhar e depois do commit da exclusão
 - [ ] Formulário de edição não aparece quando o registro não pôde ser carregado
 - [ ] Testado localmente com `docker compose -f docker-compose.dev.yml up --build`

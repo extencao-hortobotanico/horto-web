@@ -47,3 +47,15 @@ export interface EspecieInput {
 
 /** Resultado da exclusão: física, ou apenas desativação quando há semeaduras registradas (RF15). */
 export type ResultadoExclusao = 'excluida' | 'desativada';
+
+/** RF22: fotos de referência "boa" e "ruim" de cada espécie. */
+export const TIPOS_FOTO = ['boa', 'ruim'] as const;
+export type TipoFoto = typeof TIPOS_FOTO[number];
+
+export interface FotoReferencia {
+    id: number;
+    tipo: TipoFoto;
+    url: string;                 // /uploads/<arquivo>
+    nome_original: string | null;
+    criado_em: Date;
+}

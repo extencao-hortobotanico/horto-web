@@ -1,5 +1,6 @@
 import './config/env';
 import express from 'express';
+import { PASTA_UPLOADS } from './middleware/upload.middleware';
 import passport = require('./config/passport.config');
 import authRouter from './routes/auth.router';
 import usuarioRouter from './routes/usuario.router';
@@ -37,6 +38,14 @@ app.use((req, _res, next) => {
     console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
     next();
 });
+
+// Imagens enviadas (RF22, RF23): nomes aleatórios (UUID); nosniff impede o navegador de tratá-las como outro tipo
+app.use('/uploads', express.static(PASTA_UPLOADS, {
+    index: false,
+    maxAge: '30d',
+    immutable: true,
+    setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),
+}));
 
 // Rotas da API
 app.use('/api/auth',     authRouter);

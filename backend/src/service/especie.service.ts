@@ -4,6 +4,7 @@ import {
     ESTACOES, Especie, EspecieDetalhe, EspecieInput, Estacao,
     ProcedimentoInput, ResultadoExclusao, TIPOS_PROCEDIMENTO, TipoProcedimento
 } from '../interface/especie';
+import { removerUpload } from '../middleware/upload.middleware';
 import { AppError } from '../utils/app-error';
 import { codigoErroPg, PG_ERRO, restricaoErroPg } from '../utils/db-errors';
 import { validarTexto, validarTextoLongo, validarTextoOpcional } from '../utils/validacao';
@@ -120,19 +121,24 @@ export class EspecieService {
      * semeadura nova escapa da verificação entre a contagem e o DELETE.
      */
     public async excluir(id: number): Promise<{ especie: Especie; resultado: ResultadoExclusao }> {
-        return db.tx(async t => {
+        const r = await db.tx(async t => {
             const especie: Especie | null = await t.oneOrNone(
                 `SELECT ${CAMPOS} FROM espe_especie WHERE espe_id = $1 AND espe_ativo FOR UPDATE`,
                 [id]
             );
             if (!especie) throw new AppError('Espécie não encontrada', 404);
 
+            // Fotos de referência (RF22) saem do banco em cascata; os arquivos, só depois do commit
+            const arquivos: string[] = await t.map(
+                'SELECT fore_arquivo FROM fore_foto_referencia WHERE fore_espe_id = $1', [id], f => f.fore_arquivo
+            );
+
             if (await this.contarSemeaduras(t, id) === 0) {
                 try {
                     // Sub-transação (SAVEPOINT): se o DELETE falhar, a transação principal continua utilizável.
                     // Estações e procedimentos são apagados junto (ON DELETE CASCADE).
                     await t.tx(sp => sp.none('DELETE FROM espe_especie WHERE espe_id = $1', [id]));
-                    return { especie, resultado: 'excluida' as const };
+                    return { especie, resultado: 'excluida' as const, arquivos };
                 } catch (error) {
                     // Outro registro ainda referencia a espécie: preserva o histórico
                     if (codigoErroPg(error) !== PG_ERRO.FOREIGN_KEY_VIOLATION) throw error;
@@ -143,8 +149,11 @@ export class EspecieService {
                 'UPDATE espe_especie SET espe_ativo = FALSE, espe_atualizado_em = NOW() WHERE espe_id = $1',
                 [id]
             );
-            return { especie, resultado: 'desativada' as const };
+            return { especie, resultado: 'desativada' as const, arquivos: [] as string[] };
         });
+
+        r.arquivos.forEach(removerUpload);
+        return { especie: r.especie, resultado: r.resultado };
     }
 
     /**

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen } from '@fortawesome/free-solid-svg-icons';
 import AdminOnly from '../components/AdminOnly';
+import FotosReferencia from '../components/FotosReferencia';
 import { mensagemErro } from '../services/api';
 import { especieService } from '../services/especieService';
 import { EspecieDetalhe as Especie, TIPO_PROCEDIMENTO_LABEL } from '../types';
@@ -71,6 +72,14 @@ const EspecieDetalhe: React.FC = () => {
                         <dt>Observações</dt>
                         <dd className="texto-longo">{especie.observacoes ?? '—'}</dd>
                     </dl>
+                </Card.Body>
+            </Card>
+
+            <Card className="mb-3">
+                <Card.Body>
+                    <h2 className="mb-1">Fotos de referência</h2>
+                    <p className="text-muted small mb-3">Para comparar com as plantas ao registrar a condição.</p>
+                    <FotosReferencia especieId={especie.id} />
                 </Card.Body>
             </Card>
 
